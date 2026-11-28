@@ -35,27 +35,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  /* ---------- Bake meter: el rollo se hornea con el scroll ---------- */
-  const bakeMeter = document.getElementById('bakeMeter');
-  const bakeClipRect = document.getElementById('bakeClipRect');
-
-  function updateBakeMeter() {
-    if (!bakeMeter || !bakeClipRect) return;
-    const rect = bakeMeter.getBoundingClientRect();
-    const vh = window.innerHeight;
-
-    // progreso: 0 cuando el elemento entra por abajo, 1 cuando llega arriba del todo
-    const start = vh * 0.85;
-    const end = vh * 0.15;
-    let progress = (start - rect.top) / (start - end);
-    progress = Math.max(0, Math.min(1, progress));
-
-    // el clip-rect "sube" desde abajo, revelando la versión horneada
-    const revealHeight = 320 * progress;
-    bakeClipRect.setAttribute('y', 320 - revealHeight);
-    bakeClipRect.setAttribute('height', revealHeight);
-  }
-
   /* ---------- Scroll reveal genérico para los pasos del proceso ---------- */
   const revealEls = document.querySelectorAll('.proceso-step');
   const revealObserver = new IntersectionObserver((entries) => {
@@ -74,7 +53,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!ticking) {
       requestAnimationFrame(() => {
         updateProgress();
-        updateBakeMeter();
         ticking = false;
       });
       ticking = true;
@@ -82,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   updateProgress();
-  updateBakeMeter();
 
   /* ---------- Toast al "agregar al pedido" ---------- */
   const toastEl = document.getElementById('orderToast');
@@ -410,6 +387,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Eventos delegados: las tarjetas se pueden regenerar desde el catálogo.
   const menuGrid = document.querySelector('.menu-grid');
 
+  /* ---------- Carrusel de rolls en 3D (carrusel-rolls.js) ---------- */
+  // Los sabores salen siempre de las tarjetas del menú: las de index.html al arrancar y las del catálogo cuando llega.
+  function saboresDelMenu() {
+    return [...menuGrid.querySelectorAll('.roll-card')].map(tarjeta => ({
+      id: tarjeta.dataset.flavor,
+      nombre: tarjeta.querySelector('h3')?.textContent || '',
+      foto: tarjeta.querySelector('img')?.src,
+    }));
+  }
+  const carruselNodo = document.getElementById('carruselRolls');
+  const carrusel = carruselNodo && menuGrid ? window.carruselRolls.montar(carruselNodo, saboresDelMenu()) : null;
+
   menuGrid?.addEventListener('change', (e) => {
     const input = e.target.closest('.roll-qty');
     if (!input) return;
@@ -625,6 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
     marcarCaja(opciones.find(b => b.dataset.qty === elegido) || opciones[0]);
 
     menuGrid.replaceChildren(...sabores.map(tarjetaSabor));
+    carrusel?.actualizar(saboresDelMenu());
 
     // Textos que dependen del catálogo
     // Solo la primera línea ("Tres rolls."): la segunda es editable (menu.titulo).

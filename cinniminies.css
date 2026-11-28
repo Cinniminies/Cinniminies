@@ -330,25 +330,73 @@ a:hover{ color: var(--canela-hover); }
 }
 .btn-secondary:hover{ border-color: var(--canela); background: var(--crema); }
 
-/* Bake meter: signature element, el rollo se hornea con el scroll */
-.bake-meter{
+/* Carrusel de rolls en 3D (carrusel-rolls.js): reemplaza al roll que se horneaba con el scroll */
+.carru{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
+  padding: 24px 0 8px;
 }
-.bake-roll{ width: min(70vw, 320px); }
-.roll-base{ fill: var(--crema-suave); }
-.roll-swirl-line{ fill: none; stroke: #E0C499; stroke-width: 9; stroke-linecap: round; }
-.roll-base-baked{ fill: #C17A35; }
-.roll-swirl-line-baked{ fill: none; stroke: var(--canela-tostada); stroke-width: 9; stroke-linecap: round; }
-.roll-glaze{ fill: none; }
-.bake-meter-label{
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  color: var(--cafe-suave);
-  margin: 0;
+.carru-escena{
+  position: relative;
+  width: 100%;
+  height: var(--carru-alto, 320px);
+  overflow: hidden;
+  touch-action: pan-y; /* el scroll vertical sigue siendo de la página; lo horizontal mueve el carrusel */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.carru-escena.is-arrastrando{ cursor: grabbing; }
+.carru-escena:focus-visible{ outline: 2px solid var(--canela); outline-offset: -4px; border-radius: 12px; }
+.carru-pista{
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.carru-roll{
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--carru-lado, 200px);
+  height: var(--carru-lado, 200px);
+  margin-top: calc(var(--carru-lado, 200px) / -2);
+  will-change: transform, filter;
+}
+.carru-roll > *{ display: block; width: 100%; height: 100%; }
+.carru-foto{ object-fit: cover; border-radius: 50%; }
+/* Pausa: dos barras; en pausa, el triángulo de seguir */
+.carru-pausa{
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--borde-campo);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease);
+}
+.carru-pausa:hover{ border-color: var(--canela); }
+.carru-pausa:focus-visible{ outline: 2px solid var(--canela); outline-offset: 3px; }
+.carru-pausa::before{
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 10px;
+  height: 12px;
+  border-left: 3px solid var(--cafe);
+  border-right: 3px solid var(--cafe);
+  box-sizing: border-box;
+}
+.carru-pausa[aria-pressed="true"]::before{
+  width: 0;
+  height: 0;
+  margin-left: 14px;
+  border-style: solid;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent var(--cafe);
 }
 
 /* ============== MENU ============== */

@@ -213,26 +213,13 @@
     </div>
   </section>
 
-  <!-- BAKE METER -->
-    <div class="bake-meter" id="bakeMeter">
-      <svg viewBox="0 0 320 320" class="bake-roll" aria-hidden="true">
-        <defs>
-          <clipPath id="bakeClip">
-            <rect x="0" y="320" width="320" height="320" id="bakeClipRect" />
-          </clipPath>
-        </defs>
-        <g class="roll-raw">
-          <circle cx="160" cy="160" r="130" class="roll-base" />
-          <path class="roll-swirl-line" d="M160,160 C160,100 230,100 230,160 C230,205 175,205 175,160 C175,130 200,130 200,160 C200,178 182,178 182,160" />
-        </g>
-        <g class="roll-baked" clip-path="url(#bakeClip)">
-          <circle cx="160" cy="160" r="130" class="roll-base-baked" />
-          <path class="roll-swirl-line-baked" d="M160,160 C160,100 230,100 230,160 C230,205 175,205 175,160 C175,130 200,130 200,160 C200,178 182,178 182,160" />
-          <circle cx="160" cy="160" r="130" class="roll-glaze" />
-        </g>
-      </svg>
-      <p class="bake-meter-label" data-contenido="menu.animacion">Scrolleá para hornear ↓</p>
+  <!-- CARRUSEL DE ROLLS EN 3D (carrusel-rolls.js) -->
+  <section class="carru" id="carruselRolls" aria-roledescription="carrusel" aria-label="Nuestros rolls">
+    <div class="carru-escena" tabindex="0" aria-label="Arrastrá o usá las flechas para ver los rolls">
+      <div class="carru-pista"></div>
     </div>
+    <button class="carru-pausa" type="button" aria-pressed="false" aria-label="Pausar el carrusel"></button>
+  </section>
 
   <!-- MENU -->
   <section class="menu" id="menu">
@@ -629,6 +616,8 @@
 
 <script src="carrito-guardado.js"></script>
 <script src="achicar-imagen.js"></script>
+<script src="rolls-3d.js"></script>
+<script src="carrusel-rolls.js"></script>
 <script src="cinniminies.js"></script>
 </body>
 </html>
