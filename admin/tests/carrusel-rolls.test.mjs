@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import '../../carrusel-rolls.js';
 import '../../rolls-3d.js';
 
-const { medidas, ubicar, seguir, girarAlPasar } = globalThis.carruselRolls;
+const { medidas, ubicar, seguir, girarAlPasar, girarConLaFila } = globalThis.carruselRolls;
 const { leerGlb } = globalThis.rolls3d;
 
 test('la separación y el tamaño cambian entre compu, tablet y teléfono', () => {
@@ -60,6 +60,13 @@ test('el giro al pasar el mouse arranca y termina quieto', () => {
   assert.equal(girarAlPasar(0.5), 0.5);
   assert.equal(girarAlPasar(1), 1);
   assert.ok(girarAlPasar(0.05) < 0.001 && girarAlPasar(0.95) > 0.999);
+});
+
+test('en el celular cada roll da media vuelta por cada lugar que corre la fila, para el lado del dedo', () => {
+  const m = medidas(390, 844);
+  assert.equal(girarConLaFila(0, m), 0);
+  assert.ok(Math.abs(girarConLaFila(m.separacion, m) - Math.PI) < 1e-9);
+  assert.ok(girarConLaFila(-m.separacion, m) < 0);
 });
 
 test('cada .glb de rolls-3d/ trae un roll entero, apoyado en el piso, de 2 de ancho y con su textura', () => {

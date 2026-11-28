@@ -61,6 +61,12 @@ globalThis.carruselRolls = (() => {
     return t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2;
   }
 
+  // Cuánto gira cada roll sobre su eje (en radianes) con el carrusel corrido `corrimiento` px: media vuelta por cada
+  // separación entre rolls, con el frente yendo para el mismo lado que el dedo.
+  function girarConLaFila(corrimiento, m) {
+    return (corrimiento / m.separacion) * Math.PI;
+  }
+
   // Un resorte: se acerca a `destino` con algo de rebote; `rigidez` cambia un poco de roll en roll.
   function moverResorte(r, destino, rigidez, dt) {
     r.vel += ((destino - r.valor) * rigidez - r.vel * 9) * dt;
@@ -243,10 +249,12 @@ globalThis.carruselRolls = (() => {
         tiron = { x: (dx / distancia) * 16 * peso, y: (dy / distancia) * 16 * peso,
           inclinacion: 5 * peso * acotar(dx / (m.lado * 1.6), -1, 1), alzada: 0.05 * peso };
       }
-      // Con el envión del carrusel el roll gira (hasta 38°) y se recuesta contra el movimiento.
+      // Con el envión del carrusel el roll gira (hasta 38°) y se recuesta contra el movimiento. En el celular, en
+      // cambio, rueda sobre su eje con la fila (girarConLaFila) y no hace falta ese medio giro que vuelve.
       const sentido = Math.sign(velocidad);
+      const rueda = !quieto && !punteroFino.matches;
       const objetivos = {
-        giro: quieto ? 0 : -acotar(velocidad / (m.separacion * 3), -1, 1) * (38 * Math.PI / 180),
+        giro: quieto || rueda ? 0 : -acotar(velocidad / (m.separacion * 3), -1, 1) * (38 * Math.PI / 180),
         inclinacion: tiron.inclinacion - sentido * rapidez * 8,
         alzada: tiron.alzada,
         tx: tiron.x,
@@ -268,7 +276,7 @@ globalThis.carruselRolls = (() => {
       r.nodo.style.filter = `brightness(${u.brillo.toFixed(3)}) blur(${desenfoque.toFixed(2)}px)`;
       r.nodo.style.zIndex = String(Math.round(escala * 100));
 
-      const giroTotal = r.giroBase + giroPasar + giro.valor;
+      const giroTotal = r.giroBase + giroPasar + giro.valor + (rueda ? girarConLaFila(corrimiento, m) : 0);
       if (dibujante && r.lienzo && (r.giroDibujado === null || Math.abs(giroTotal - r.giroDibujado) > 0.002)) {
         dibujante.dibujar(r.sabor.id, giroTotal, r.lienzo);
         r.giroDibujado = giroTotal;
@@ -417,5 +425,5 @@ globalThis.carruselRolls = (() => {
     return { actualizar: armarRolls };
   }
 
-  return { medidas, ubicar, seguir, girarAlPasar, montar };
+  return { medidas, ubicar, seguir, girarAlPasar, girarConLaFila, montar };
 })();
