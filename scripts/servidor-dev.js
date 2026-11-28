@@ -27,7 +27,7 @@ if (process.env.MODO_PRUEBA === undefined) process.env.MODO_PRUEBA = '1';
 const tipos = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json', '.glb': 'model/gltf-binary', '.webmanifest': 'application/manifest+json',
 };
 
 // Página que entra con el usuario de prueba usando el mismo cliente de /admin (misma sesión guardada).

@@ -589,7 +589,7 @@ end $$;
 -- Fase 2 · 6.5: los textos nuevos de la web existen, arrancan en su original, llegan al catálogo y no pueden quedar vacíos.
 do $$
 declare claves text[] := array['nav.menu', 'nav.local', 'nav.contacto', 'nav.pedido', 'hero.boton_menu', 'hero.boton_contacto',
-  'menu.animacion', 'menu.frase', 'menu.titulo', 'menu.paso_caja', 'carrito.titulo', 'carrito.boton', 'form.titulo',
+  'menu.frase', 'menu.titulo', 'menu.paso_caja', 'carrito.titulo', 'carrito.boton', 'form.titulo',
   'form.ayuda_whatsapp', 'pedido.titulo']; fallo text;
 begin
   -- es_admin() pide un dispositivo autorizado (20261024130000): uno de prueba para cada admin, solo en este bloque
@@ -597,7 +597,7 @@ begin
   select user_id, encode(sha256(convert_to('reglas-sql-0123456789abcdef0123456789', 'UTF8')), 'hex'), 'reglas.sql', true
     from usuarios_admin;
   perform set_config('request.headers', '{"x-dispositivo":"reglas-sql-0123456789abcdef0123456789"}', true);
-  assert (select count(*) from contenido_web where clave = any(claves) and valor = original and tipo = 'texto') = 15, 'filas nuevas';
+  assert (select count(*) from contenido_web where clave = any(claves) and valor = original and tipo = 'texto') = 14, 'filas nuevas';
   assert (select catalogo_web()->'contenido' ?& claves), 'en el catálogo';
   begin update contenido_web set valor = '' where clave = 'nav.pedido'; fallo := 'no';
   exception when check_violation then fallo := 'check'; end;
