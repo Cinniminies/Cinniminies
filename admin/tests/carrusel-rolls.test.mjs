@@ -16,7 +16,7 @@ test('la separación y el tamaño cambian entre compu, tablet y teléfono', () =
   assert.equal(medidas(800, 900).tipo, 'tablet');
   const telefono = medidas(390, 844);
   assert.equal(telefono.tipo, 'telefono');
-  assert.equal(telefono.desenfoqueMax, 2);
+  assert.equal(telefono.desenfoqueMax, 0);
   // El lado nunca pasa el 72 % del alto de la pantalla.
   assert.ok(medidas(1440, 200).lado <= 200 * 0.72 + 1e-9);
 });

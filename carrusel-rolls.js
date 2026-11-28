@@ -1,5 +1,6 @@
 /* Carrusel de rolls en 3D, arriba del menú: una fila infinita e inclinada que se mueve arrastrando, con la rueda
-   horizontal o con las flechas, y cada roll gira sobre sí mismo al pasarle el mouse o con el envión del carrusel.
+   horizontal o con las flechas, y cada roll gira sobre sí mismo al pasarle el mouse (o tocarlo en el celular) o con el
+   envión del carrusel.
    Los modelos salen de rolls-3d.js; mientras bajan, o si el navegador no tiene WebGL o el sabor no tiene modelo, se ve
    la foto del sabor.
    Las cuentas (medidas, ubicar, seguir, girarAlPasar) no tocan la página, para poder probarlas con node --test. */
@@ -22,7 +23,8 @@ globalThis.carruselRolls = (() => {
     const separacion = (ancho / porFila) * { telefono: 1.15, tablet: 1.265, compu: 0.92 }[tipo];
     const anchoRoll = (ancho / porFila) * { telefono: 1.049, tablet: 1.132, compu: 0.77 }[tipo];
     const lado = Math.min(anchoRoll, alto * 0.72);
-    return { tipo, separacion, lado, desenfoqueMax: tipo === 'telefono' ? 2 : 4 };
+    // En el celular no se desenfoca: el blur de cada roll en cada cuadro es lo que más frena la animación ahí.
+    return { tipo, separacion, lado, desenfoqueMax: tipo === 'telefono' ? 0 : 4 };
   }
 
   // Dónde va el roll `i` de `total` con el carrusel corrido `corrimiento` px, en una pista de `ancho` px.
@@ -115,13 +117,18 @@ globalThis.carruselRolls = (() => {
       nodo.append(fotoDe(sabor));
       if (dibujante) ponerModelo(roll);
       nodo.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse' || !punteroFino.matches || pocoMovimiento.matches) return;
-        roll.pasar.quiere = true;
-        roll.pasar.desde = performance.now();
-        despertar();
+        if (e.pointerType === 'mouse' && punteroFino.matches) pedirVuelta(roll);
       });
       nodo.addEventListener('pointerleave', () => { roll.pasar.quiere = false; });
       return roll;
+    }
+
+    // Pide la vuelta entera del roll (al pasarle el mouse o al tocarlo); calcularGiroPasar decide cuándo arranca.
+    function pedirVuelta(roll) {
+      if (pocoMovimiento.matches) return;
+      roll.pasar.quiere = true;
+      roll.pasar.desde = performance.now();
+      despertar();
     }
 
     function fotoDe(sabor) {
@@ -255,7 +262,7 @@ globalThis.carruselRolls = (() => {
       if (r.pasar.inicio !== null) seMueve = true;
       const { giro, inclinacion, alzada, tx, ty } = r.resortes;
       const escala = u.escala * (1 + alzada.valor) * (1 - 0.05 * rapidez);
-      const desenfoque = u.desenfoque + rapidez * 2;
+      const desenfoque = m.desenfoqueMax ? u.desenfoque + rapidez * 2 : 0;
       r.nodo.style.transform = `translate3d(${u.x - m.lado / 2 + tx.valor}px, ${u.y + ty.valor}px, 0) `
         + `rotate(${u.inclinacion + inclinacion.valor}deg) scale(${escala})`;
       r.nodo.style.filter = `brightness(${u.brillo.toFixed(3)}) blur(${desenfoque.toFixed(2)}px)`;
@@ -344,13 +351,19 @@ globalThis.carruselRolls = (() => {
         if (escena.hasPointerCapture(e.pointerId)) escena.releasePointerCapture(e.pointerId);
         escena.classList.remove('is-arrastrando');
         if (!cancelado && !pocoMovimiento.matches) moverA(destino + acotar(arrastre.vel, -3.5, 3.5) * 1.5 * 190);
+      } else if (!cancelado && e.pointerType !== 'mouse') {
+        // En el celular no hay mouse que pase por encima: el roll gira al tocarlo.
+        const tocado = rolls.find(r => r.nodo.contains(e.target));
+        if (tocado) pedirVuelta(tocado);
       }
       arrastre = null;
       despertar();
     };
     escena.addEventListener('pointerup', (e) => soltar(e, false));
     escena.addEventListener('pointercancel', (e) => soltar(e, true));
-    escena.addEventListener('lostpointercapture', (e) => soltar(e, true));
+    // Con el dedo, el navegador captura el toque en el roll tocado; cuando la escena se lo queda, el roll recibe su
+    // propio lostpointercapture, que sube hasta acá. Ese no es un soltar: cortaba el arrastre en el primer movimiento.
+    escena.addEventListener('lostpointercapture', (e) => { if (e.target === escena) soltar(e, true); });
     escena.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { puntero = null; despertar(); } });
     // Después de arrastrar, el click que dispara el navegador al soltar no tiene que hacer nada.
     escena.addEventListener('click', (e) => {
