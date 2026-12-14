@@ -1,7 +1,6 @@
 /* Decoración de Navidad (temporal). Se prende sola hasta Reyes, el miércoles 6/1/2027 a la medianoche de Uruguay.
    Para verla después: ?navidad=1 · para apagarla: ?navidad=0.
-   Para sacarla del todo: borrar temporada/navidad.*, su <link> y su <script> en index.html, y la fila navidad.cinta
-   de contenido_web con una migración (como se hizo con la de Halloween). */
+   Para sacarla del todo: borrar temporada/navidad.* y su <link> y su <script> en index.html. */
 (function () {
   var HASTA = Date.parse('2027-01-07T03:00:00Z');
   var pedido = new URLSearchParams(location.search).get('navidad');
@@ -37,6 +36,15 @@
     return granos;
   }
 
+  // Esferas colgando a la derecha del hero, donde no hay texto; cada una con su hilo y su vaivén.
+  // En el celular el texto ocupa todo el ancho: va una sola, pegada al borde, después de la frase de arriba del título.
+  // Cada esfera es [px desde el borde derecho, largo del hilo en px].
+  function esferas(lista) {
+    return lista.map(function (d, i) {
+      return '<span class="nav-esfera" style="--x:' + d[0] + 'px;--largo:' + d[1] + 'px;--i:' + i + '"><span></span></span>';
+    }).join('');
+  }
+
   function capa(clase, html) {
     var nodo = document.createElement('div');
     nodo.className = clase;
@@ -45,27 +53,17 @@
     return nodo;
   }
 
-  // La cinta lleva data-contenido: cinniminies.js le pone el texto de /admin → Web cuando llega el catálogo.
-  function cinta() {
-    var nodo = document.createElement('p');
-    nodo.className = 'eyebrow nav-cinta';
-    nodo.dataset.contenido = 'navidad.cinta';
-    nodo.textContent = 'Edición Navidad: regalá rolls estas fiestas';
-    return nodo;
-  }
-
   document.addEventListener('DOMContentLoaded', function () {
     var hero = document.querySelector('.hero');
     if (!hero) return;
-    // En el celular (el mismo corte de 980px que navidad.css) van menos festones y menos azúcar:
+    // En el celular (el mismo corte de 980px que navidad.css) van menos festones, esferas y azúcar:
     // en 390 px los festones de la compu quedan como serrucho.
     var angosto = matchMedia('(max-width: 980px)').matches;
-    var deco = capa('nav-deco', '<div class="nav-guirnalda">' + guirnalda(angosto ? 2 : 3, 7) + '</div>' + azucar(angosto ? 13 : 26));
+    var colgantes = esferas(angosto ? [[20, 50]] : [[60, 95], [150, 150], [240, 70], [330, 120]]);
+    var deco = capa('nav-deco', '<div class="nav-guirnalda">' + guirnalda(angosto ? 2 : 3, 7) + '</div>' + colgantes +
+      azucar(angosto ? 13 : 26));
     var fondo = hero.querySelector('.hero-bg');
     if (fondo) fondo.after(deco); else hero.prepend(deco);
-
-    var texto = hero.querySelector('.hero-text');
-    if (texto) texto.prepend(cinta());
 
     var menu = document.querySelector('.menu');
     if (menu) menu.prepend(capa('nav-guirnalda nav-guirnalda-menu', guirnalda(angosto ? 2 : 4, 5)));

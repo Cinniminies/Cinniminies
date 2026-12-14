@@ -8,28 +8,12 @@
   --nav-rojo:  #C8463D;
   --nav-verde: #5B8A4E;
   --nav-oro:   #F3C969;
-  /* estrella de cinco puntas, para la cinta */
-  --nav-estrella: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l3.1 6.9 7.4.7-5.6 5 1.7 7.4L12 17.6l-6.6 3.9 1.7-7.4-5.6-5 7.4-.7z'/%3E%3C/svg%3E");
-}
-
-/* ---------- Cinta de la edición (la arma navidad.js; texto editable: navidad.cinta). La letra es la de .eyebrow ---------- */
-.nav-cinta{
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 22px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--nav-oro) 55%, transparent);
-  background: rgba(var(--cafe-rgb), 0.75);
-}
-.nav-cinta::before{
-  content: "";
-  width: 16px; height: 16px;
-  flex: none;
-  background: var(--nav-oro);
-  -webkit-mask: var(--nav-estrella) center / contain no-repeat;
-          mask: var(--nav-estrella) center / contain no-repeat;
+  --nav-nieve: #FFFFFF;
+  /* montoncito de nieve con chorreaduras abajo, para el borde de arriba de las tarjetas: blanco que se entibia hacia
+     --crema-suave, con una sombra café debajo (dibujada en el mismo SVG) que lo despega de la crema del fondo. */
+  --nav-copo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 32' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='n' x2='0' y2='1'%3E%3Cstop offset='.55' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23F7E7C8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='%233A2417' fill-opacity='.22' transform='translate(0 1.5)' d='M2 15C2 6 14 4 24 8C34 1 52 2 60 7C72 0 92 1 100 6C112 0 132 2 140 7C152 1 172 3 178 8C190 4 199 8 198 16C198 21 195 22 190 21C186 21 184 27 180 27C176 27 176 21 170 21L130 22C124 22 124 31 118 31C112 31 113 22 106 22L64 21C58 21 58 28 53 28C48 28 49 21 42 21L10 22C4 22 2 20 2 15Z'/%3E%3Cpath fill='url(%23n)' d='M2 15C2 6 14 4 24 8C34 1 52 2 60 7C72 0 92 1 100 6C112 0 132 2 140 7C152 1 172 3 178 8C190 4 199 8 198 16C198 21 195 22 190 21C186 21 184 27 180 27C176 27 176 21 170 21L130 22C124 22 124 31 118 31C112 31 113 22 106 22L64 21C58 21 58 28 53 28C48 28 49 21 42 21L10 22C4 22 2 20 2 15Z'/%3E%3C/svg%3E");
+  /* ramita de acebo: dos hojas (--nav-verde) y tres bayas (--nav-rojo) */
+  --nav-acebo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cg fill='%235B8A4E'%3E%3Cpath d='M22 17C17 15 15 10 10 10C11 7 8 5 4 5C6 8 3 11 5 13C3 15 6 18 3 21C8 21 9 24 13 22C15 25 19 21 22 17Z'/%3E%3Cpath d='M22 17C27 15 29 10 34 10C33 7 36 5 40 5C38 8 41 11 39 13C41 15 38 18 41 21C36 21 35 24 31 22C29 25 25 21 22 17Z'/%3E%3C/g%3E%3Cg fill='%23C8463D'%3E%3Ccircle cx='19' cy='17' r='3.6'/%3E%3Ccircle cx='25' cy='17' r='3.6'/%3E%3Ccircle cx='22' cy='22' r='3.6'/%3E%3C/g%3E%3Cg fill='%23FFFFFF' opacity='.6'%3E%3Ccircle cx='18' cy='16' r='1'/%3E%3Ccircle cx='24' cy='16' r='1'/%3E%3Ccircle cx='21' cy='21' r='1'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* ---------- Guirnalda de luces (la arma navidad.js) ---------- */
@@ -68,6 +52,79 @@
 .tema-navidad .menu{ position: relative; padding-top: 96px; }
 .nav-guirnalda-menu{ top: 0; height: 60px; }
 
+/* ---------- Esferas colgantes (las arma navidad.js): el hilo baja de la guirnalda y la esfera se mece desde arriba.
+   Se ubican en px desde el borde derecho (--x): así nunca alcanzan el texto del hero, que mide hasta 620px desde la izquierda. */
+.nav-esfera{
+  position: absolute;
+  top: calc(var(--alto-barra) + 8px); right: var(--x);
+  --tam: 30px; /* diámetro de la esfera: el hilo y el casquillo se acomodan solos */
+  width: var(--tam); height: var(--largo);
+  margin-right: calc(var(--tam) / -2);
+  transform-origin: 50% 0;
+  animation: nav-mece 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.3s);
+  --esfera: var(--nav-rojo);
+}
+.nav-esfera:nth-of-type(3n+2){ --esfera: var(--nav-oro); }
+.nav-esfera:nth-of-type(3n){ --esfera: var(--nav-verde); }
+/* el hilo */
+.nav-esfera::before{
+  content: "";
+  position: absolute;
+  top: 0; bottom: var(--tam); left: calc(var(--tam) / 2 - 1px);
+  width: 1.5px;
+  background: color-mix(in srgb, var(--nav-oro) 70%, transparent);
+}
+/* el casquillo */
+.nav-esfera::after{
+  content: "";
+  position: absolute;
+  bottom: calc(var(--tam) - 4px); left: calc(var(--tam) / 2 - 5px);
+  width: 10px; height: 6px;
+  border-radius: 2px 2px 0 0;
+  background: var(--nav-oro);
+}
+/* la esfera, con un brillo arriba a la izquierda */
+.nav-esfera > span{
+  position: absolute;
+  bottom: 0; left: 0;
+  width: var(--tam); height: var(--tam);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--nav-nieve) 75%, transparent) 0 3px, transparent 7px),
+    radial-gradient(circle at 60% 70%, var(--esfera), color-mix(in srgb, var(--esfera) 70%, var(--cafe)));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--esfera) 45%, transparent);
+}
+@keyframes nav-mece{ 0%,100%{ transform: rotate(-4deg); } 50%{ transform: rotate(4deg); } }
+
+/* ---------- Nieve apilada encima de las tarjetas del menú, con una ramita de acebo ----------
+   La tarjeta deja de recortar lo que sobresale (la nieve asoma por arriba y por los costados);
+   la foto pasa a redondear sus propias esquinas. */
+.tema-navidad .roll-card{ position: relative; overflow: visible; }
+.tema-navidad .roll-card-media{ border-radius: 17px 17px 0 0; } /* los 18px de .roll-card menos su borde */
+.tema-navidad .roll-tag{ top: 24px; }
+.tema-navidad .roll-card::before{
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -10px; left: -4px; right: -4px;
+  height: 26px;
+  pointer-events: none;
+  background: var(--nav-copo) center / 100% 100% no-repeat;
+}
+.tema-navidad .roll-card::after{
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -16px; right: 18px;
+  width: 44px; height: 30px;
+  pointer-events: none;
+  background: var(--nav-acebo) center / contain no-repeat;
+  transform: rotate(-8deg);
+}
+/* El menú deja más aire entre filas para que la nieve no toque la tarjeta de arriba */
+.tema-navidad .menu-grid{ row-gap: 34px; }
+
 /* ---------- Azúcar impalpable ---------- */
 .nav-grano{
   position: absolute;
@@ -88,8 +145,10 @@
 @media (max-width: 980px){
   .nav-guirnalda{ height: 60px; }
   .nav-foco{ width: 9px; height: 13px; margin-left: -4.5px; }
+  .nav-esfera{ --tam: 24px; }
 }
 /* Los focos ya quedan quietos con la regla general de cinniminies.css; el azúcar quieto parecería polvo */
 @media (prefers-reduced-motion: reduce){
   .nav-grano{ display: none; }
+  .nav-esfera{ animation: none; }
 }
