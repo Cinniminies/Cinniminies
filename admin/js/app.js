@@ -1,5 +1,5 @@
 import { sb, q } from './db.js';
-import { h, vaciar, campo, toast, conBoton, animar } from './util.js';
+import { h, vaciar, campo, toast, conBoton, animar, debounce } from './util.js';
 import { icono } from './iconos.js';
 import { cargarTextosPanel, textoPanel } from './textos.js';
 
@@ -356,28 +356,34 @@ sb.auth.onAuthStateChange((evento, session) => {
   if (evento === 'PASSWORD_RECOVERY') toast('Elegí una contraseña nueva en Más → Contraseña');
 });
 
-// iOS 26 (app instalada y Safari): al cerrar el teclado el visor a veces queda achicado y la barra de
-// abajo flota con un hueco debajo hasta que se recarga. Se arregla forzando que el navegador lo vuelva
-// a medir: ocultar y mostrar la página en el mismo cuadro (no se llega a ver) y volver al mismo scroll.
-let altoMax = window.innerHeight;
-window.addEventListener('resize', () => { altoMax = Math.max(altoMax, window.innerHeight); });
+// iOS 26 (app instalada y Safari): al cerrar el teclado la barra de abajo a veces queda flotando a mitad
+// de pantalla hasta que se scrollea. Pasa sobre todo en páginas largas que se scrollearon con el teclado
+// abierto (Conteo): ahí el navegador ya informa las medidas bien, así que no se puede detectar y se cura
+// siempre. Ocultar y mostrar la página en el mismo cuadro (no se llega a ver) lo obliga a volver a medir,
+// y mover el scroll un píxel y volver es lo mismo que la destraba al scrollear a mano.
 const editable = (el) => el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]');
 function curarVisor() {
   if (editable(document.activeElement)) return; // pasó a otro campo: el teclado sigue abierto
-  const vv = window.visualViewport;
-  if (altoMax - window.innerHeight <= 4 && !(vv && vv.offsetTop > 1)) return;
   const y = window.scrollY;
   document.body.style.display = 'none';
   void document.body.offsetHeight;
   document.body.style.display = '';
-  window.scrollTo(0, y);
+  window.scrollTo(0, y > 0 ? y - 1 : y + 1);
+  requestAnimationFrame(() => window.scrollTo(0, y));
 }
-// Solo después de salir de un campo (no en cada resize: en Android la barra del navegador cambia el
-// alto al scrollear). Dos intentos, por si el teclado tarda en terminar de cerrarse.
+// Solo después de salir de un campo (no en cualquier resize: en Android la barra del navegador cambia
+// el alto al scrollear). El teclado tarda distinto en cerrarse: se cura enseguida, cuando el visor deja
+// de cambiar de tamaño (el resize salta muchas veces mientras baja) y, por las dudas, al segundo.
+const curarAlAsentarse = debounce(curarVisor, 100);
 document.addEventListener('focusout', (e) => {
   if (!editable(e.target)) return;
+  const visor = window.visualViewport;
+  visor?.addEventListener('resize', curarAlAsentarse);
   setTimeout(curarVisor, 150);
-  setTimeout(curarVisor, 600);
+  setTimeout(() => {
+    visor?.removeEventListener('resize', curarAlAsentarse);
+    curarVisor();
+  }, 1000);
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
