@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Cinniminies · Gestión",
   "short_name": "Cinniminies",
   "description": "Carga de ventas, tandas, compras y gastos de Cinniminies",
@@ -6,12 +7,18 @@
   "start_url": "./#/panel",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "categories": ["business", "productivity"],
   "background_color": "#fbf6f0",
   "theme_color": "#a8531d",
   "icons": [
     { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nueva venta", "url": "./#/venta" },
+    { "name": "Ventas", "url": "./#/ventas" },
+    { "name": "Producción", "url": "./#/tandas" },
+    { "name": "Pedidos web", "url": "./#/pedidos" }
   ]
 }
