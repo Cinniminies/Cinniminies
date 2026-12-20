@@ -13,7 +13,8 @@ la web pública: HTML, CSS y módulos ES, sin nada que compilar. Vercel la sirve
   `fijar_precio`, `registrar_conteo`, `que_comprar`, `plan_horneado`, `cajas_plan` y `registrar_horneado`. El navegador no calcula precios ni costos
   que se guarden (solo muestra una estimación en vivo del costo de una receta mientras se edita).
 - **PWA:** `manifest.webmanifest`, íconos en `icons/` y `sw.js`, que guarda la app en el celular para que
-  abra sin esperar a la red. Los datos siempre vienen de la base: sin conexión abre, pero no carga nada.
+  abra sin esperar a la red. En la compu se instala desde el navegador (Chrome, Edge o Brave) y abre en su propia ventana;
+  el menú de la app tiene accesos directos a Nueva venta, Ventas, Producción y Pedidos web (`shortcuts`). Los datos siempre vienen de la base: sin conexión abre, pero no carga nada.
 - **Versiones:** al abrir (o al volver después de un rato) `sw.js` busca cambios, baja la versión entera aparte y la app
   avisa "Hay una versión nueva" con **Actualizar**; si no se toca, se estrena la próxima vez que se abre. Un archivo nuevo
   en `js/` se suma a `ARCHIVOS` de `sw.js` (lo controla `tests/sw.test.mjs`). En `127.0.0.1` no se guarda nada; para
