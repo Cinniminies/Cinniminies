@@ -726,9 +726,29 @@ a.fila:active, button.fila:active, summary.fila:active { background: var(--marca
 /* Las cifras que cambian en un número (rodarNumero) se mueven sueltas; al terminar vuelve a ser un solo texto. */
 .mov-cifra { display: inline-block; }
 /* Cambio de tema (js/tema.js): un cruce corto entre las dos paletas en vez de un salto. */
-::view-transition-old(root), ::view-transition-new(root) {
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
   animation-duration: var(--mov-normal); animation-timing-function: var(--mov-curva);
 }
+/* Cambio de pantalla (transicionar, en util.js): la barra, las pestañas y el aviso van aparte, así quedan quietos
+   mientras se mueve el contenido. Entre pestañas se funde, como el tema; en el celular, entrar a una ficha la trae
+   desde la derecha y volver la devuelve. */
+.barra { view-transition-name: barra; }
+.tabs { view-transition-name: tabs; }
+.toast { view-transition-name: aviso; }
+::view-transition { pointer-events: none; } /* se puede tocar la pestaña siguiente sin esperar */
+@media (max-width: 899px) {
+  :root:is([data-direccion="adelante"], [data-direccion="atras"]) {
+    &::view-transition-old(root), &::view-transition-new(root) {
+      animation-duration: var(--mov-lenta); mix-blend-mode: normal;
+    }
+  }
+  :root[data-direccion="adelante"]::view-transition-old(root) { animation-name: pantalla-debajo; }
+  :root[data-direccion="adelante"]::view-transition-new(root) { animation-name: pantalla-encima; }
+  :root[data-direccion="atras"]::view-transition-old(root) { animation-name: pantalla-encima; animation-direction: reverse; z-index: 1; }
+  :root[data-direccion="atras"]::view-transition-new(root) { animation-name: pantalla-debajo; animation-direction: reverse; }
+}
+@keyframes pantalla-encima { from { transform: translateX(100%); } }
+@keyframes pantalla-debajo { to { transform: translateX(-25%); } }
 
 @media (hover: hover) and (pointer: fine) {
   /* Navegación */
@@ -771,7 +791,7 @@ a.fila:active, button.fila:active, summary.fila:active { background: var(--marca
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 }
 
 /* ---------- Inicio en franjas ---------- */

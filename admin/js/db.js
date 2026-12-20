@@ -19,11 +19,34 @@ function claveDispositivo() {
   }
 }
 
+// Funciones de la base que solo leen. Cualquier otra cuenta como escritura: si falta una acá, a lo sumo se vuelve a
+// ver "Cargando…"; al revés, se mostraría un dato viejo justo después de guardar.
+const FUNCIONES_DE_LECTURA = new Set(['cajas_plan', 'calcular_venta', 'cierre_mes', 'compras_sabado', 'estado_dispositivo',
+  'plan_horneado', 'que_comprar', 'resumen_campana', 'resumen_visitas', 'sabado_de_entrega', 'saldo_recomendacion',
+  'sin_glaseado_plan']);
+
+// ¿Este pedido a Supabase cambia datos de la base? (Los de sesión y los de fotos no cuentan.)
+export function esEscritura(url, metodo = 'GET') {
+  const [, recurso] = new URL(url).pathname.split('/rest/v1/');
+  if (!recurso || metodo === 'GET' || metodo === 'HEAD') return false;
+  return !FUNCIONES_DE_LECTURA.has(recurso.replace('rpc/', ''));
+}
+
+// Llama a `fn` cada vez que se escribe algo en la base (para descartar lo que haya en memoria).
+let avisarEscritura = () => {};
+export const alEscribir = (fn) => { avisarEscritura = fn; };
+
+async function pedir(url, opciones) {
+  const respuesta = await fetch(url, opciones);
+  if (esEscritura(url, opciones?.method)) avisarEscritura();
+  return respuesta;
+}
+
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   // Flujo "implicit" a propósito: el link del mail puede abrirse en otro navegador (en iPhone, Safari
   // en vez de la app instalada) y PKCE solo funciona en el mismo navegador que lo pidió.
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
-  global: { headers: { 'x-dispositivo': claveDispositivo() } },
+  global: { headers: { 'x-dispositivo': claveDispositivo() }, fetch: pedir },
 });
 
 // Devuelve los datos de una consulta o tira un Error con el mensaje de la base

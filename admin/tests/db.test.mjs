@@ -5,7 +5,7 @@ import { register } from 'node:module';
 import { tablas, errores, reiniciar, pasosDe } from './_supabase-falso.mjs';
 
 register('./_cargador.mjs', import.meta.url);
-const { sb, q, rpc, contar } = await import('../js/db.js');
+const { sb, q, rpc, contar, esEscritura } = await import('../js/db.js');
 const { cargarTextosPanel, textoPanel } = await import('../js/textos.js');
 
 beforeEach(reiniciar);
@@ -48,4 +48,14 @@ test('cargarTextosPanel: si la base falla, quedan los textos que había', async 
   errores.contenido_web = { message: 'relation "contenido_web" does not exist' };
   await cargarTextosPanel();
   assert.equal(textoPanel('panel.otro', 'Hola {nombre}', { nombre: 'Ana' }), 'Hola Ana');
+});
+
+test('esEscritura distingue lo que cambia la base de lo que solo lee', () => {
+  const base = 'https://x.supabase.co';
+  assert.equal(esEscritura(`${base}/rest/v1/v_ventas?select=*`), false);
+  assert.equal(esEscritura(`${base}/rest/v1/ventas?select=*`, 'HEAD'), false);
+  assert.equal(esEscritura(`${base}/rest/v1/rpc/plan_horneado`, 'POST'), false);
+  assert.equal(esEscritura(`${base}/auth/v1/token?grant_type=refresh_token`, 'POST'), false);
+  assert.equal(esEscritura(`${base}/rest/v1/rpc/registrar_venta`, 'POST'), true);
+  assert.equal(esEscritura(`${base}/rest/v1/tandas?id=eq.1`, 'DELETE'), true);
 });
