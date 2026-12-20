@@ -12,8 +12,15 @@ la web pública: HTML, CSS y módulos ES, sin nada que compilar. Vercel la sirve
   `registrar_compra`, `fusionar_clientes`, `guardar_receta`, `guardar_packaging_caja`,
   `fijar_precio`, `registrar_conteo`, `que_comprar`, `plan_horneado`, `cajas_plan` y `registrar_horneado`. El navegador no calcula precios ni costos
   que se guarden (solo muestra una estimación en vivo del costo de una receta mientras se edita).
-- **PWA:** `manifest.webmanifest`, íconos en `icons/` y un `sw.js` mínimo para que sea instalable.
-  No funciona sin conexión.
+- **PWA:** `manifest.webmanifest`, íconos en `icons/` y `sw.js`, que guarda la app en el celular para que
+  abra sin esperar a la red. Los datos siempre vienen de la base: sin conexión abre, pero no carga nada.
+- **Versiones:** al abrir (o al volver después de un rato) `sw.js` busca cambios, baja la versión entera aparte y la app
+  avisa "Hay una versión nueva" con **Actualizar**; si no se toca, se estrena la próxima vez que se abre. Un archivo nuevo
+  en `js/` se suma a `ARCHIVOS` de `sw.js` (lo controla `tests/sw.test.mjs`). En `127.0.0.1` no se guarda nada; para
+  probarlo: `http://app.localhost:8777/admin/`.
+- **Navegación:** al volver a una pantalla de consulta se ve al instante como estaba y se actualiza por detrás
+  (último dato de cada fila de `RUTAS`, en `js/app.js`); guardar algo las descarta. Una función de la base que solo lee
+  se suma a `FUNCIONES_DE_LECTURA` de `js/db.js`. Los cambios de pantalla usan View Transitions (iOS 18+).
 
 ## Estructura
 
@@ -22,6 +29,7 @@ la web pública: HTML, CSS y módulos ES, sin nada que compilar. Vercel la sirve
 | `index.html`, `app.css` | La estructura (barra, pestañas de abajo) y los estilos, con la paleta del logo (tokens en `:root`, claro y oscuro). |
 | `js/app.js` | Login, control de acceso y rutas (`#/panel`, `#/venta`, `#/ventas/:id`, …). |
 | `js/db.js`, `js/catalogo.js` | Cliente de Supabase y catálogo en memoria (sabores, formatos, insumos). |
+| `js/version.js` | Registra `sw.js` y avisa cuando hay una versión nueva. |
 | `js/componentes.js` | Piezas de varias pantallas: fila de lista, etiquetas, tarjeta de un número, caja vacía, link externo, selector de cliente con autocompletar, editor de productos (formatos + sabores + caja), precios, libro de caja y rolls por sabor. |
 | `js/util.js` | Formatos (`$1.234,50`, fechas de Montevideo), links de WhatsApp, chips, steppers, campos, avisos y movimiento (`animar`, `entrar`, `rodarNumero`, `abrirLugar`, `cerrarLugar`, `escalonado`, con los tokens `--mov-*` de `app.css` y respetando "reducir movimiento"). |
 | `js/cifras.js` | `pesos` y el texto de la variación, compartidos con los avisos push de `api/` (es un script común que también se carga con `require`). |

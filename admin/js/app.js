@@ -1,35 +1,37 @@
-import { sb, q } from './db.js';
-import { h, vaciar, campo, toast, conBoton, animar, debounce } from './util.js';
+import { sb, q, alEscribir } from './db.js';
+import { h, vaciar, campo, toast, mostrarError, conBoton, transicionar, debounce } from './util.js';
 import { icono } from './iconos.js';
 import { cargarTextosPanel, textoPanel } from './textos.js';
+import { cuidarVersion } from './version.js';
 
 // Rutas: '#/ventas/:id' → { id }. Cada vista exporta `mostrar(contenedor, params)`.
-// [título, módulo, pestaña que se marca, a dónde vuelve "←" (null = es una pantalla principal)]
+// [título, módulo, pestaña que se marca, a dónde vuelve "←" (null = es una pantalla principal), si se conserva al dejarla]
+// Se conservan las de consulta (pantallasGuardadas); los formularios y las calculadoras arrancan con los datos del momento.
 const RUTAS = {
-  panel: ['Inicio', () => import('./vistas/panel.js'), 'panel', null],
+  panel: ['Inicio', () => import('./vistas/panel.js'), 'panel', null, true],
   venta: ['Nueva venta', () => import('./vistas/venta.js'), 'venta', null],
-  ventas: ['Ventas', () => import('./vistas/ventas.js'), 'ventas', null],
-  tandas: ['Producción', () => import('./vistas/tandas.js'), 'produccion', null],
-  stock: ['Producción', () => import('./vistas/stock.js'), 'produccion', null],
-  compras: ['Producción', () => import('./vistas/compras.js'), 'produccion', null],
+  ventas: ['Ventas', () => import('./vistas/ventas.js'), 'ventas', null, true],
+  tandas: ['Producción', () => import('./vistas/tandas.js'), 'produccion', null, true],
+  stock: ['Producción', () => import('./vistas/stock.js'), 'produccion', null, true],
+  compras: ['Producción', () => import('./vistas/compras.js'), 'produccion', null, true],
   comprar: ['Producción', () => import('./vistas/comprar.js'), 'produccion', null],
   plan: ['Producción', () => import('./vistas/plan.js'), 'produccion', null],
-  mas: ['Más', () => import('./vistas/mas.js'), 'mas', null],
+  mas: ['Más', () => import('./vistas/mas.js'), 'mas', null, true],
   dispositivos: ['Dispositivos', () => import('./vistas/dispositivos.js'), 'mas', '#/mas'],
   web: ['Textos e imágenes de la web', () => import('./vistas/web.js'), 'mas', '#/mas'],
-  pedidos: ['Pedidos web', () => import('./vistas/pedidos.js'), 'mas', '#/mas'],
+  pedidos: ['Pedidos web', () => import('./vistas/pedidos.js'), 'mas', '#/mas', true],
   cierre: ['Cierre de mes', () => import('./vistas/cierre.js'), 'mas', '#/mas'],
   recomendaciones: ['Recomendaciones', () => import('./vistas/recomendaciones.js'), 'mas', '#/mas'],
   promos: ['Promociones', () => import('./vistas/promos.js'), 'mas', '#/mas'],
-  gastos: ['Gastos e ingresos', () => import('./vistas/gastos.js'), 'mas', '#/mas'],
-  clientes: ['Clientes', () => import('./vistas/clientes.js'), 'mas', '#/mas'],
-  catalogo: ['Costos y márgenes', () => import('./vistas/catalogo.js'), 'mas', '#/mas'],
-  sabores: ['Sabores', () => import('./vistas/sabores.js'), 'mas', '#/mas'],
-  insumos: ['Insumos', () => import('./vistas/insumos.js'), 'mas', '#/mas'],
-  formatos: ['Formatos', () => import('./vistas/formatos.js'), 'mas', '#/mas'],
+  gastos: ['Gastos e ingresos', () => import('./vistas/gastos.js'), 'mas', '#/mas', true],
+  clientes: ['Clientes', () => import('./vistas/clientes.js'), 'mas', '#/mas', true],
+  catalogo: ['Costos y márgenes', () => import('./vistas/catalogo.js'), 'mas', '#/mas', true],
+  sabores: ['Sabores', () => import('./vistas/sabores.js'), 'mas', '#/mas', true],
+  insumos: ['Insumos', () => import('./vistas/insumos.js'), 'mas', '#/mas', true],
+  formatos: ['Formatos', () => import('./vistas/formatos.js'), 'mas', '#/mas', true],
   precios: ['Precios', () => import('./vistas/precios.js'), 'mas', '#/mas'],
-  redes: ['Redes', () => import('./vistas/redes.js'), 'mas', '#/mas'],
-  visitas: ['Visitas a la web', () => import('./vistas/visitas.js'), 'mas', '#/mas'],
+  redes: ['Redes', () => import('./vistas/redes.js'), 'mas', '#/mas', true],
+  visitas: ['Visitas a la web', () => import('./vistas/visitas.js'), 'mas', '#/mas', true],
 };
 // Subpantallas: a dónde vuelve "←" desde una ficha o un formulario.
 function volverDe(ruta, id, accion) {
@@ -162,35 +164,132 @@ function actualizarBarra(ruta, resto) {
   marcarPestana(RUTAS[ruta][2], ruta);
 }
 
+// Lo que tarda en aparecer "Cargando…": hasta ahí sigue a la vista la pantalla anterior, sin parpadeo.
+const DEMORA_CARGANDO = 250;
+
 let navegacion = 0;
+// Pantallas ya vistas: al volver a una se muestra al instante como estaba mientras se actualiza por detrás. Después de
+// guardar algo quedaron viejas todas, porque casi todo se cruza (una venta mueve Inicio, Stock y Clientes).
+const pantallasGuardadas = new Map(); // hash → { hash, cont, scroll }
+alEscribir(() => pantallasGuardadas.clear());
+
+// La pantalla a la vista: { hash, cont, tocada, escrita }, o null si hay otra cosa (cargando, login, un error).
+let enPantalla = null;
+vista.addEventListener('click', () => { if (enPantalla) enPantalla.tocada = true; }, true);
+vista.addEventListener('input', () => { if (enPantalla) enPantalla.escrita = true; }, true);
+
+// El gesto de volver del iPhone ya mueve la pantalla: animarla de nuevo se vería doble. `popstate` llega antes que `hashchange`.
+let animadaPorElSistema = false;
+window.addEventListener('popstate', (e) => { animadaPorElSistema = !!e.hasUAVisualTransition; });
+history.scrollRestoration = 'manual'; // el scroll de cada pantalla lo repone ponerPantalla
+
+// Entrar a una ficha desde su lista va hacia adelante; volver a la lista, hacia atrás; lo demás se funde.
+// `volver` es a dónde lleva "←" en cada una.
+function direccionEntre(desde, hacia) {
+  if (hacia.volver && hacia.volver === desde?.hash) return 'adelante';
+  return desde?.volver === hacia.hash ? 'atras' : 'fundido';
+}
+let lugar = null; // { hash, volver } de la última pantalla a la que se fue
+
+// Guarda la pantalla que se deja, para volver a ella al instante. Si quedó algo escrito a medias, no.
+function dejarPantalla() {
+  if (enPantalla?.conservar && !enPantalla.escrita) {
+    const { hash, cont, conservar } = enPantalla;
+    pantallasGuardadas.set(hash, { hash, cont, conservar, scroll: window.scrollY });
+  }
+  enPantalla = null;
+  vista.inert = true; // sigue a la vista hasta que llega la nueva, pero ya no se toca
+}
+
+function ponerPantalla({ hash, cont, conservar, scroll = 0 }, direccion) {
+  enPantalla = { hash, cont, conservar };
+  const cambiar = () => {
+    if (enPantalla?.cont !== cont) return; // la transición espera un cuadro y en el medio se fue a otra
+    vista.inert = false;
+    vaciar(vista, cont);
+    window.scrollTo(0, scroll);
+    vista.focus({ preventScroll: true }); // los lectores de pantalla arrancan en el contenido nuevo
+  };
+  if (!direccion || animadaPorElSistema) cambiar();
+  else transicionar(cambiar, { cont, direccion });
+  animadaPorElSistema = false;
+}
+
+// Cambia el contenido en su lugar por el actualizado, sin que se note: mismo scroll y sin repetir las entradas.
+function actualizarPantalla(pantalla) {
+  ponerPantalla({ ...pantalla, scroll: window.scrollY });
+  for (const animacion of pantalla.cont.getAnimations?.({ subtree: true }) || []) animacion.finish();
+}
+
+// Muestra en la página algo que no es una pantalla (cargando, login, un error).
+function ponerAviso(...contenido) {
+  enPantalla = null;
+  vista.inert = false;
+  vaciar(vista, ...contenido);
+}
+
+const ponerError = (mensaje, reintentar) => ponerAviso(h('div', { class: 'card' },
+  h('p', { class: 'mensaje-error' }, mensaje), h('button', { class: 'btn', onclick: reintentar }, 'Reintentar')));
+
+function ponerCargando() {
+  ponerAviso(h('p', { class: 'cargando' }, 'Cargando…'));
+  window.scrollTo(0, 0);
+}
+
 async function enrutar() {
   if (!sesion.nombre) return;
   const [ruta, resto] = rutaActual();
-  const [, cargar, pestana] = RUTAS[ruta];
+  const [, cargar, pestana, , seConserva] = RUTAS[ruta];
+  const hash = `#/${[ruta, ...resto].join('/')}`;
   const esta = ++navegacion;
   if (pestana === 'produccion' && !resto[0]) {
     try { sessionStorage.setItem('produccion', ruta); } catch { /* sin almacenamiento: vuelve a Tandas */ }
   }
+  const destino = { hash, volver: volverDe(ruta, resto[0], resto[1])[0] };
+  const direccion = direccionEntre(lugar, destino);
+  lugar = destino;
+  const esLaMisma = enPantalla?.hash === hash; // se guardó algo y se vuelve a dibujar
+  if (!esLaMisma) dejarPantalla();
   actualizarBarra(ruta, resto);
-  vaciar(vista, h('p', { class: 'cargando' }, 'Cargando…'));
-  window.scrollTo(0, 0);
+  const guardada = !esLaMisma && pantallasGuardadas.get(hash);
+  if (guardada) ponerPantalla(guardada, direccion);
+  const yaSeVe = esLaMisma || !!guardada;
+  const demora = yaSeVe ? null : setTimeout(ponerCargando, DEMORA_CARGANDO);
   try {
     const modulo = await cargar();
     if (esta !== navegacion) return; // el usuario ya se fue a otra pantalla
     const cont = h('div');
     await modulo.mostrar(cont, { id: resto[0], accion: resto[1] });
-    if (esta === navegacion) {
-      vaciar(vista, cont);
-      // El contenido aparece en lugar de "Cargando…"; la barra y las pestañas quedan quietas. Solo se desvanece, sin
-      // correrse: un transform movería la barra fija de Guardar que va adentro.
-      animar(cont, [{ opacity: 0 }, { opacity: 1 }]);
-      vista.focus({ preventScroll: true }); // los lectores de pantalla arrancan en el contenido nuevo
-    }
+    if (esta !== navegacion) return;
+    const nueva = { hash, cont, conservar: seConserva && !resto.length };
+    if (!yaSeVe) ponerPantalla(nueva, direccion);
+    // Si ya empezó a usar la guardada, no se le cambia abajo del dedo.
+    else if (esLaMisma || !(enPantalla?.tocada || enPantalla?.escrita)) actualizarPantalla(nueva);
+    precargarVistas();
   } catch (e) {
     if (esta !== navegacion) return;
-    vaciar(vista, h('div', { class: 'card' }, h('p', { class: 'mensaje-error' }, e.message),
-      h('button', { class: 'btn', onclick: enrutar }, 'Reintentar')));
+    if (guardada) mostrarError(e);
+    else ponerError(e.message, enrutar);
+  } finally {
+    clearTimeout(demora);
   }
+}
+
+// Con la primera pantalla lista (y ya quieta), trae los módulos de las demás principales: al tocarlas solo faltan los datos.
+let precargadas = false;
+function precargarVistas() {
+  if (precargadas) return;
+  precargadas = true;
+  setTimeout(() => {
+    for (const [, cargar, , volver] of Object.values(RUTAS)) if (!volver) cargar().catch(() => {});
+  }, 1000);
+}
+
+// Al salir de la sesión no queda nada de ella: ni pantallas en memoria ni una a medio cargar.
+function cerrarPantallas() {
+  navegacion++;
+  pantallasGuardadas.clear();
+  lugar = null;
 }
 
 // ---------------------------------------------------------------- login
@@ -252,15 +351,18 @@ function pantallaLogin(mensaje) {
   }
 
   dibujar();
-  vaciar(vista, cont);
+  ponerAviso(cont);
 }
 
 // ---------------------------------------------------------------- sesión
+
+const reintentarSesion = async () => alCambiarSesion((await sb.auth.getSession()).data.session);
 
 async function alCambiarSesion(session) {
   if (!session) {
     sesion.usuario = sesion.nombre = null;
     document.getElementById('modo-prueba').hidden = true;
+    cerrarPantallas();
     // Supabase puede avisar dos veces que no hay sesión: el mensaje se mantiene hasta que se intenta entrar
     pantallaLogin(mensajeLogin);
     return;
@@ -291,8 +393,7 @@ async function alCambiarSesion(session) {
     mensajeLogin = null;
   } catch (e) {
     sesion.usuario = null;
-    vaciar(vista, h('div', { class: 'card' }, h('p', { class: 'mensaje-error' }, `No se pudo conectar: ${e.message}`),
-      h('button', { class: 'btn', onclick: async () => alCambiarSesion((await sb.auth.getSession()).data.session) }, 'Reintentar')));
+    ponerError(`No se pudo conectar: ${e.message}`, reintentarSesion);
     return;
   }
   tabs.hidden = false;
@@ -324,18 +425,17 @@ function pantallaDispositivo(disp) {
   atras.hidden = true;
   marca.hidden = false;
   titulo.textContent = '';
-  const reintentar = async () => alCambiarSesion((await sb.auth.getSession()).data.session);
   const salir = h('button', { class: 'link', type: 'button', onclick: () => sb.auth.signOut() }, 'Salir');
   const nombre = h('input', { value: disp.nombre || nombreSugerido(), maxlength: 60, required: true });
   const pedir = h('button', { class: 'btn primario bloque', type: 'button' }, 'Pedir autorización');
   pedir.onclick = () => conBoton(pedir, async () => {
     const r = await q(sb.rpc('pedir_dispositivo', { p_nombre: nombre.value }));
-    if (r.estado === 'autorizado') { toast('Dispositivo autorizado'); await reintentar(); } else pantallaDispositivo(r);
+    if (r.estado === 'autorizado') { toast('Dispositivo autorizado'); await reintentarSesion(); } else pantallaDispositivo(r);
   });
   const ya = h('button', { class: 'btn primario bloque', type: 'button' }, 'Ya lo autorizaron');
-  ya.onclick = () => conBoton(ya, reintentar);
+  ya.onclick = () => conBoton(ya, reintentarSesion);
 
-  vaciar(vista, h('div', { class: 'login' },
+  ponerAviso(h('div', { class: 'login' },
     h('h1', {}, h('img', { class: 'logo-login', src: 'icons/logo.svg', alt: 'Cinniminies' })),
     h('div', { class: 'card' },
       h('h2', {}, 'Este dispositivo no está autorizado'),
@@ -386,7 +486,7 @@ document.addEventListener('focusout', (e) => {
   }, 1000);
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+cuidarVersion();
 
 export function irA(hash) {
   if (location.hash === hash) enrutar();

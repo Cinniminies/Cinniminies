@@ -328,6 +328,22 @@ export function animar(el, cuadros, { duracion = 'normal', retraso = 0, pseudo, 
   return el.animate(cuadros, { duration: duraciones[duracion], delay: retraso, easing: curva, fill, pseudoElement: pseudo });
 }
 
+// Pasa de una pantalla a otra con View Transitions (app.css, "Cambio de pantalla"). `cambiar` pone la nueva en la página;
+// `direccion`: 'adelante' (entra a una ficha), 'atras' (vuelve) o 'fundido'. Donde no hay View Transitions, `cont` (lo
+// nuevo) solo se desvanece, sin correrse: un transform movería la barra fija de Guardar que va adentro.
+export function transicionar(cambiar, { cont, direccion = 'fundido' }) {
+  if (!document.startViewTransition || sinMovimiento()) {
+    cambiar();
+    animar(cont, [{ opacity: 0 }, { opacity: 1 }]);
+    return;
+  }
+  const raiz = document.documentElement;
+  raiz.dataset.direccion = direccion;
+  const transicion = document.startViewTransition(cambiar);
+  transicion.ready.catch(() => {}); // la cortó otra más nueva: la pantalla cambia igual
+  transicion.finished.finally(() => { if (raiz.dataset.direccion === direccion) delete raiz.dataset.direccion; });
+}
+
 // Llega entera y en su lugar: aparece mientras se corre `desde` en vertical (negativo: baja desde arriba).
 // Usa `translate` y no `transform`, así no pisa el centrado de quien ya tiene un transform (el aviso).
 export const entrar = (el, { desde = '8px', retraso = 0 } = {}) =>
