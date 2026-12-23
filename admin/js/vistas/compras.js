@@ -9,18 +9,17 @@ import { textoPanel } from '../textos.js';
 const UNIDADES = { g: ['kg', 'g'], ml: ['L', 'ml'], un: ['un'], paq: ['paq'], cm: ['m', 'cm'] };
 const FACTOR = { g: 1, kg: 1000, ml: 1, L: 1000, un: 1, paq: 1, cm: 1, m: 100 };
 
-// Lo que se recuerda entre cargas (proveedor y fecha suelen repetirse en una misma salida).
+// Lo que se recuerda entre cargas (el lugar y la fecha suelen repetirse en una misma salida).
 const recordar = { fecha: null, proveedor: '' };
 
 export async function mostrar(cont) {
-  const [cat, historial, costos, proveedores, descripciones] = await Promise.all([
+  const [cat, historial, costos, anteriores] = await Promise.all([
     catalogo(),
     q(sb.from('compras').select('id,fecha,proveedor,descripcion,cantidad,unidad,total,categoria,insumos(nombre)')
       .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(30)),
     q(sb.from('v_costo_insumo').select('insumo_id,costo_unitario,presentacion,precio_presentacion')),
-    q(sb.from('compras').select('proveedor').not('proveedor', 'is', null)),
-    q(sb.from('compras').select('insumo_id,categoria,descripcion').not('descripcion', 'is', null)
-      .order('fecha', { ascending: false }).limit(1000)),
+    q(sb.from('compras').select('insumo_id,categoria,descripcion,proveedor')
+      .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(1000)),
   ]);
   const costoDe = Object.fromEntries(costos.map((c) => [c.insumo_id, c]));
   const f = { fecha: recordar.fecha || hoyISO(), insumo: '', proveedor: recordar.proveedor, descripcion: '', cantidad: '', unidad: null, total: '', notas: '' };
@@ -28,6 +27,12 @@ export async function mostrar(cont) {
   const unidadesCont = h('div');
   const sugerenciasCont = h('div', { style: 'margin:-.4rem 0 .9rem' });
   const inputDescripcion = h('input', { placeholder: 'Harina Uruguay 0000', oninput: (e) => { f.descripcion = e.target.value; } });
+  // El lugar se completa solo al elegir el producto, salvo que ya lo hayan escrito a mano.
+  let lugarAMano = false;
+  const inputLugar = h('input', {
+    value: f.proveedor, list: 'lista-lugares',
+    oninput: (e) => { f.proveedor = e.target.value; lugarAMano = Boolean(f.proveedor.trim()); },
+  });
   const vistaPrevia = h('p', { class: 'ayuda' });
   const insumo = () => (f.insumo && !f.insumo.startsWith('__') ? cat.insumo(f.insumo) : null);
 
@@ -43,14 +48,22 @@ export async function mostrar(cont) {
   function dibujarSugerencias() {
     const esDe = (c) => (f.insumo.startsWith('__') ? !c.insumo_id && c.categoria === f.insumo.slice(2) : c.insumo_id === f.insumo);
     const usos = new Map();
-    for (const c of f.insumo ? descripciones.filter(esDe) : []) {
-      const d = c.descripcion.trim();
+    for (const c of f.insumo ? anteriores.filter(esDe) : []) {
+      const d = c.descripcion?.trim();
       if (d) usos.set(d, (usos.get(d) || 0) + 1);
     }
     const lista = [...usos].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([d]) => ({ valor: d, texto: d }));
     vaciar(sugerenciasCont, lista.length
       ? chips(lista, null, (d) => { f.descripcion = d; inputDescripcion.value = d; })
       : null);
+  }
+
+  // Donde se compró ese insumo la última vez; si nunca se compró, el lugar de la carga anterior.
+  function completarLugar() {
+    if (lugarAMano) return;
+    const ultima = insumo() && anteriores.find((c) => c.insumo_id === f.insumo && c.proveedor);
+    f.proveedor = ultima ? ultima.proveedor : recordar.proveedor;
+    inputLugar.value = f.proveedor;
   }
 
   function previa() {
@@ -75,7 +88,7 @@ export async function mostrar(cont) {
   }
 
   const selInsumo = h('select', {
-    onchange: (e) => { f.insumo = e.target.value; dibujarUnidades(); dibujarSugerencias(); previa(); },
+    onchange: (e) => { f.insumo = e.target.value; dibujarUnidades(); dibujarSugerencias(); completarLugar(); previa(); },
   },
   h('option', { value: '' }, 'Elegí qué compraste…'),
   h('optgroup', { label: 'Ingredientes' },
@@ -123,9 +136,9 @@ export async function mostrar(cont) {
       campo('Qué', selInsumo),
       campo('Descripción', inputDescripcion),
       sugerenciasCont,
-      campo('Proveedor', h('input', { value: f.proveedor, list: 'lista-proveedores', oninput: (e) => { f.proveedor = e.target.value; } })),
-      h('datalist', { id: 'lista-proveedores' },
-        [...new Set(proveedores.map((p) => p.proveedor))].sort().map((p) => h('option', { value: p }))),
+      campo('Lugar', inputLugar),
+      h('datalist', { id: 'lista-lugares' },
+        [...new Set(anteriores.map((c) => c.proveedor).filter(Boolean))].sort().map((p) => h('option', { value: p }))),
       h('div', { class: 'fila-campos' },
         campo('Cantidad', h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', oninput: (e) => { f.cantidad = e.target.value; previa(); } })),
         campo('Total pagado', campoPesos({ oninput: (e) => { f.total = e.target.value; previa(); } }))),

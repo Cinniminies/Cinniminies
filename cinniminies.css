@@ -671,19 +671,36 @@ a:hover{ color: var(--canela-hover); }
   letter-spacing: 0.04em;
 }
 .local-map{ min-height: 380px; position: relative; }
-.local-map iframe{
-  width: 100%; height: 100%;
-  border: 0;
-  display: block;
-}
-.local-map::after{
-  content: '';
+.local-map img, .local-calles{
   position: absolute;
   inset: 0;
-  background: var(--canela-tostada);
-  opacity: 0.1;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+  width: 100%; height: 100%;
+}
+.local-map img{ object-fit: cover; }
+/* Los nombres llevan un borde del color de la calle para leerse también sobre las manzanas. */
+.local-calles text{
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--cafe-suave);
+  stroke: var(--crema);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.local-calles .local-avenidas text{ font-size: 23px; fill: var(--cafe); }
+.local-llegar{ position: absolute; left: 20px; bottom: 20px; }
+.local-credito{
+  position: absolute;
+  right: 0;
+  top: 0; /* abajo a la derecha lo taparía el indicador de scroll */
+  padding: 6px 10px;
+  background: rgba(var(--crema-rgb), 0.85);
+  color: var(--cafe-suave);
+  font-size: 11px;
+  text-decoration: none;
 }
 
 /* ============== PREGUNTAS FRECUENTES ============== */
@@ -1420,7 +1437,7 @@ a:hover{ color: var(--canela-hover); }
   }
   .menu-grid{ grid-template-columns: 1fr; }
   .local{ grid-template-columns: 1fr; }
-  .local-map{ min-height: 300px; }
+  .local-map{ min-height: 420px; }
   .faq{ grid-template-columns: 1fr; padding: 70px 5vw; }
   .box-options{ flex-wrap: wrap; }
 }

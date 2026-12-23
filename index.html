@@ -350,7 +350,20 @@
       </ul>
     </div>
     <div class="local-map">
-      <iframe data-contenido-mapa="local.mapa" title="Mapa de la zona de retiro" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d250.6050913965069!2d-58.061820849953996!3d-32.319193573440536!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95afc97afac7e1a5%3A0x546b41531c68be01!2sBruno%20Goyeneche%20976%2C%2060000%20Paysand%C3%BA%2C%20Departamento%20de%20Paysand%C3%BA!5e0!3m2!1ses-419!2suy!4v1782011792443!5m2!1ses-419!2suy" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <!-- El dibujo sale de scripts/dibujar-mapa.py; los nombres van encima, en el mismo viewBox (un metro por unidad). -->
+      <img src="img/mapa-zona.svg" width="1120" height="900" loading="lazy" decoding="async" alt="Mapa dibujado de la zona de retiro, cerca de Avenida República Argentina y Avenida Enrique Chaplin, con un roll marcando el punto">
+      <svg class="local-calles" viewBox="-560 -450 1120 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g class="local-avenidas">
+          <text transform="translate(-60 146) rotate(14.3)">Av. República Argentina</text>
+          <text transform="translate(312 -140) rotate(-82)">Av. Enrique Chaplin</text>
+        </g>
+        <text transform="translate(-150 -364) rotate(8)">Washington</text>
+        <text transform="translate(-330 -176) rotate(8)">Uruguay</text>
+        <text transform="translate(-270 -64) rotate(8.5)">Florida</text>
+        <text transform="translate(0 225) rotate(8)">Sarandí</text>
+      </svg>
+      <a class="btn btn-primary local-llegar" data-contenido-mapa="local.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Bruno%20Goyeneche%20976%2C%20Paysand%C3%BA%2C%20Uruguay" target="_blank" rel="noopener"><span data-contenido="local.mapa_boton">Cómo llegar</span></a>
+      <a class="local-credito" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
     </div>
   </section>
 
