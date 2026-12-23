@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.querySelectorAll('[data-contenido-mapa]').forEach(mapa => {
       const v = valor(mapa.dataset.contenidoMapa)?.trim();
-      if (v) mapa.src = `https://www.google.com/maps?q=${encodeURIComponent(v)}&output=embed`;
+      if (v) mapa.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`;
     });
     const wa = valor('contacto.whatsapp');
     if (wa && /^598\d{8}$/.test(wa)) {
