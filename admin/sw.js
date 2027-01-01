@@ -8,8 +8,8 @@
 const ARCHIVOS = [
   './', 'app.css', 'icons/logo.svg', '../achicar-imagen.js',
   ...['app', 'catalogo', 'cifras', 'componentes', 'compra', 'config', 'db', 'desvios', 'estimacion', 'fotos', 'gestos',
-    'graficos', 'historial', 'iconos', 'lectura', 'navegacion', 'push', 'recomendacion', 'redes', 'secciones', 'tema', 'textos',
-    'ticket', 'tiempos', 'util', 'version'].map((n) => `js/${n}.js`),
+    'graficos', 'historial', 'iconos', 'lectura', 'navegacion', 'push', 'recomendacion', 'redes', 'secciones', 'teclado', 'tema',
+    'textos', 'ticket', 'tiempos', 'util', 'version'].map((n) => `js/${n}.js`),
   ...['catalogo', 'cierre', 'clientes', 'comprar', 'compras', 'cuenta', 'dispositivos', 'formatos', 'gastos', 'insumos', 'panel',
     'pedidos', 'plan', 'precios', 'promos', 'recomendaciones', 'redes', 'sabores', 'stock', 'tandas', 'venta', 'ventas',
     'visitas', 'web'].map((n) => `js/vistas/${n}.js`),
