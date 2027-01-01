@@ -1,27 +1,41 @@
 import { sb, q, rpc } from '../db.js';
 import { h, vaciar, chips, campo, campoFecha, hoyISO, fechaCorta, pesos, numero, toast, conBoton, campoPesos } from '../util.js';
 import { catalogo } from '../catalogo.js';
-import { irA, refrescarSi } from '../app.js';
-import { subnavProduccion, libroCaja, chipsUnidad } from '../componentes.js';
+import { irA } from '../app.js';
+import { subnavProduccion, libroCaja, elegirUnidad, selectorInsumo } from '../componentes.js';
+import { precioDeCompra } from '../compra.js';
+import { estimarLugar } from '../estimacion.js';
+import { abrirTicket, avisarCompras, bandejaTickets, revisionTicket, textoSinLeer } from '../ticket.js';
 import { textoPanel } from '../textos.js';
-
-// Unidades que se pueden elegir según la unidad base del insumo (la primera es la de siempre).
-const UNIDADES = { g: ['kg', 'g'], ml: ['L', 'ml'], un: ['un'], paq: ['paq'], cm: ['m', 'cm'] };
-const FACTOR = { g: 1, kg: 1000, ml: 1, L: 1000, un: 1, paq: 1, cm: 1, m: 100 };
 
 // Lo que se recuerda entre cargas (el lugar y la fecha suelen repetirse en una misma salida).
 const recordar = { fecha: null, proveedor: '' };
 
-export async function mostrar(cont) {
+const listaLugares = (lugares) => h('datalist', { id: 'lista-lugares' }, lugares.map((l) => h('option', { value: l })));
+
+// `id`: el ticket que se abre para revisar (#/compras/<id>, el link del aviso).
+export async function mostrar(cont, { id } = {}) {
   const [cat, historial, costos, anteriores] = await Promise.all([
     catalogo(),
     q(sb.from('compras').select('id,fecha,proveedor,descripcion,cantidad,unidad,total,categoria,insumos(nombre)')
       .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(30)),
-    q(sb.from('v_costo_insumo').select('insumo_id,costo_unitario,presentacion,precio_presentacion')),
-    q(sb.from('compras').select('insumo_id,categoria,descripcion,proveedor')
+    q(sb.from('v_costo_insumo').select('insumo_id,costo_unitario')),
+    q(sb.from('compras').select('insumo_id,categoria,descripcion,proveedor,cantidad_base,total')
       .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(1000)),
   ]);
-  const costoDe = Object.fromEntries(costos.map((c) => [c.insumo_id, c]));
+  const costoDe = Object.fromEntries(costos.map((c) => [c.insumo_id, c.costo_unitario]));
+  const lugares = [...new Set(anteriores.map((c) => c.proveedor).filter(Boolean))].sort();
+  if (id) {
+    const abierto = await abrirTicket(id, lugares);
+    if (abierto?.ticket) {
+      vaciar(cont, listaLugares(lugares), revisionTicket(cat, abierto, {
+        compras: anteriores, costoDe,
+        alTerminar: (datos) => { Object.assign(recordar, datos); irA('#/compras'); },
+      }));
+      return;
+    }
+    toast(abierto ? textoSinLeer() : textoPanel('panel.compras.ticket_no_esta', 'Ese ticket ya se guardó o se descartó'));
+  }
   const f = { fecha: recordar.fecha || hoyISO(), insumo: '', proveedor: recordar.proveedor, descripcion: '', cantidad: '', unidad: null, total: '', notas: '' };
 
   const unidadesCont = h('div');
@@ -35,14 +49,6 @@ export async function mostrar(cont) {
   });
   const vistaPrevia = h('p', { class: 'ayuda' });
   const insumo = () => (f.insumo && !f.insumo.startsWith('__') ? cat.insumo(f.insumo) : null);
-
-  function dibujarUnidades() {
-    const i = insumo();
-    if (!i) { vaciar(unidadesCont); f.unidad = null; return; }
-    const lista = UNIDADES[i.unidad_base];
-    if (!lista.includes(f.unidad)) f.unidad = lista[0];
-    vaciar(unidadesCont, chipsUnidad(lista, f.unidad, (u) => { f.unidad = u; previa(); }));
-  }
 
   // Los nombres con los que ya se cargó ese insumo, los más usados primero (a igual uso, el más reciente).
   function dibujarSugerencias() {
@@ -61,42 +67,21 @@ export async function mostrar(cont) {
   // Donde se compró ese insumo la última vez; si nunca se compró, el lugar de la carga anterior.
   function completarLugar() {
     if (lugarAMano) return;
-    const ultima = insumo() && anteriores.find((c) => c.insumo_id === f.insumo && c.proveedor);
-    f.proveedor = ultima ? ultima.proveedor : recordar.proveedor;
+    f.proveedor = estimarLugar([f.insumo], anteriores) || recordar.proveedor;
     inputLugar.value = f.proveedor;
   }
 
   function previa() {
-    const i = insumo();
-    const cant = Number(f.cantidad);
-    const total = Number(f.total);
-    if (f.insumo === '__otro') {
-      vaciar(vistaPrevia,
-        textoPanel('panel.compras.otro_ayuda',
-          'Si es algo para trabajar mejor (palote, moldes…), cargalo en Gastos → Mejoras del negocio.'));
-      return;
-    }
-    if (!i || !cant || !total) { vaciar(vistaPrevia); return; }
-    const base = cant * FACTOR[f.unidad];
-    const unitario = total / base;
-    const antes = costoDe[i.id]?.costo_unitario;
-    const porPresentacion = { g: 1000, ml: 1000, cm: 100 }[i.unidad_base] || 1;
-    const txtUnidad = { g: 'kg', ml: 'L', cm: 'm' }[i.unidad_base] || i.unidad_base;
-    vaciar(vistaPrevia,
-      `= ${numero(base)} ${i.unidad_base} · ${pesos(unitario * porPresentacion)} por ${txtUnidad}`,
-      antes ? ` (antes ${pesos(antes * porPresentacion)})` : '');
+    vaciar(vistaPrevia, f.insumo === '__otro'
+      ? textoPanel('panel.compras.otro_ayuda',
+        'Si es algo para trabajar mejor (palote, moldes…), cargalo en Gastos → Mejoras del negocio.')
+      : precioDeCompra(insumo(), f, costoDe[f.insumo]));
   }
 
-  const selInsumo = h('select', {
-    onchange: (e) => { f.insumo = e.target.value; dibujarUnidades(); dibujarSugerencias(); completarLugar(); previa(); },
-  },
-  h('option', { value: '' }, 'Elegí qué compraste…'),
-  h('optgroup', { label: 'Ingredientes' },
-    cat.insumos.filter((i) => i.tipo === 'ingrediente' && i.activo).map((i) => h('option', { value: i.id }, i.nombre))),
-  h('optgroup', { label: 'Packaging' },
-    cat.insumos.filter((i) => i.tipo === 'packaging' && i.activo).map((i) => h('option', { value: i.id }, i.nombre))),
-  h('optgroup', { label: 'Otros (no entran en costos ni stock)' },
-    h('option', { value: '__otro' }, 'Otro')));
+  const selInsumo = selectorInsumo(cat, {
+    conOtro: true,
+    alCambiar: (v) => { f.insumo = v; elegirUnidad(unidadesCont, insumo(), f, previa); dibujarSugerencias(); completarLugar(); previa(); },
+  });
 
   const guardar = h('button', { class: 'btn primario bloque', type: 'button' }, 'Guardar compra');
   guardar.onclick = () => conBoton(guardar, async () => {
@@ -113,39 +98,32 @@ export async function mostrar(cont) {
     }
     const r = await rpc('registrar_compra', { p });
     Object.assign(recordar, { fecha: f.fecha, proveedor: f.proveedor });
-    toast(textoPanel('panel.compras.guardada', 'Compra guardada: {monto}', { monto: pesos(p.total) }), {
-      accion: {
-        texto: 'Deshacer',
-        fn: async () => {
-          await q(sb.from('compras').delete().eq('id', r.compra_id));
-          toast(textoPanel('panel.compras.deshecha', 'Compra deshecha'));
-          refrescarSi('#/compras');
-        },
-      },
-    });
+    avisarCompras(textoPanel('panel.compras.guardada', 'Compra guardada: {monto}', { monto: pesos(p.total) }), [r.compra_id]);
     irA('#/compras');
   });
 
+  const bandeja = bandejaTickets(lugares);
+  const formulario = h('div', { class: 'card' },
+    campoFecha(f.fecha, (v) => { f.fecha = v; }),
+    campo('Qué', selInsumo),
+    campo('Descripción', inputDescripcion),
+    sugerenciasCont,
+    campo('Lugar', inputLugar),
+    h('div', { class: 'fila-campos' },
+      campo('Cantidad', h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', oninput: (e) => { f.cantidad = e.target.value; previa(); } })),
+      campo('Total pagado', campoPesos({ oninput: (e) => { f.total = e.target.value; previa(); } }))),
+    unidadesCont,
+    vistaPrevia,
+    campo('Notas', h('input', { oninput: (e) => { f.notas = e.target.value; } })),
+    guardar);
+
   vaciar(cont,
     subnavProduccion('compras'),
+    listaLugares(lugares),
     h('div', { class: 'dos-col' },
     h('div', { class: 'col-fija' },
       h('h2', { class: 'solo-lateral' }, textoPanel('panel.cargar_compra', 'Cargar una compra')),
-      h('div', { class: 'card' },
-      campoFecha(f.fecha, (v) => { f.fecha = v; }),
-      campo('Qué', selInsumo),
-      campo('Descripción', inputDescripcion),
-      sugerenciasCont,
-      campo('Lugar', inputLugar),
-      h('datalist', { id: 'lista-lugares' },
-        [...new Set(anteriores.map((c) => c.proveedor).filter(Boolean))].sort().map((p) => h('option', { value: p }))),
-      h('div', { class: 'fila-campos' },
-        campo('Cantidad', h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', oninput: (e) => { f.cantidad = e.target.value; previa(); } })),
-        campo('Total pagado', campoPesos({ oninput: (e) => { f.total = e.target.value; previa(); } }))),
-      unidadesCont,
-      vistaPrevia,
-      campo('Notas', h('input', { oninput: (e) => { f.notas = e.target.value; } })),
-      guardar)),
+      bandeja.elemento, formulario),
 
     h('div', {},
     h('h2', {}, textoPanel('panel.compras.ultimas', 'Últimas compras')),
@@ -167,4 +145,5 @@ export async function mostrar(cont) {
         accion: borrar,
       };
     }), textoPanel('panel.compras.vacio', 'Todavía no hay compras.'), { cortada: historial.length >= 30 }))));
+  await bandeja.actualizar();
 }

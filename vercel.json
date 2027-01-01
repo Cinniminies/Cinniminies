@@ -1,4 +1,10 @@
 {
+  "functions": {
+    "api/leer-ticket.js": {
+      "maxDuration": 300,
+      "includeFiles": "{api/_modelos/pp-*,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}}"
+    }
+  },
   "crons": [
     { "path": "/api/instagram", "schedule": "0 10 * * *" },
     { "path": "/api/cierre-mes", "schedule": "0 12 1 * *" },

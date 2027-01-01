@@ -3,6 +3,7 @@ import {
   sumar, campoPesos, grupo, toast, abrirLugar, cerrarLugar,
 } from './util.js';
 import { partes } from './graficos.js';
+import { UNIDADES_CARGA } from './compra.js';
 import { PRODUCCION } from './secciones.js';
 import { textoPanel } from './textos.js';
 
@@ -282,9 +283,24 @@ export const linkExterno = (href, contenido, { clase } = {}) =>
 // Un monto a la derecha de una fila.
 export const monto = (texto) => h('span', { class: 'monto' }, texto);
 
-// Chips para elegir la unidad de un insumo (g o kg, ml o L…). Si hay una sola opción no muestra nada.
-export function chipsUnidad(lista, valor, alCambiar) {
-  return lista.length > 1 ? grupo('Unidad', chips(lista.map((u) => ({ valor: u, texto: u })), valor, alCambiar)) : null;
+// Lista para elegir un insumo activo; llama a `alCambiar` con su id. `conOtro` suma "Otro" (valor '__otro').
+export function selectorInsumo(cat, { valor = '', vacio = 'Elegí qué compraste…', conOtro = false, alCambiar }) {
+  const activos = (tipo) => cat.insumos.filter((i) => i.tipo === tipo && i.activo).map((i) => h('option', { value: i.id }, i.nombre));
+  return h('select', { value: valor, onchange: (e) => alCambiar(e.target.value) },
+    h('option', { value: '' }, vacio),
+    h('optgroup', { label: 'Ingredientes' }, activos('ingrediente')),
+    h('optgroup', { label: 'Packaging' }, activos('packaging')),
+    conOtro ? h('optgroup', { label: 'Otros (no entran en costos ni stock)' }, h('option', { value: '__otro' }, 'Otro')) : null);
+}
+
+// Deja en `cont` los chips para elegir la unidad del `insumo` (g o kg, ml o L…; nada si hay una sola o no hay insumo)
+// y corrige `datos.unidad` si no le sirve.
+export function elegirUnidad(cont, insumo, datos, alCambiar) {
+  const lista = insumo ? UNIDADES_CARGA[insumo.unidad_base] : [];
+  if (!lista.includes(datos.unidad)) datos.unidad = lista[0] ?? null;
+  const opciones = lista.map((u) => ({ valor: u, texto: u }));
+  const elegir = (u) => { datos.unidad = u; alCambiar(); };
+  vaciar(cont, lista.length > 1 ? grupo('Unidad', chips(opciones, datos.unidad, elegir)) : null);
 }
 
 // Tarjeta de un número: etiqueta, valor grande, aclaración y, si hay, la variación contra el período anterior.
