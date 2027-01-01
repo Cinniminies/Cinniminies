@@ -367,7 +367,7 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
 
 /* Etapa 3: catálogo y stock */
 .interruptor { display: flex; align-items: flex-start; gap: .6rem; margin-bottom: .9rem; cursor: pointer; }
-.interruptor input { width: 1.35rem; height: 1.35rem; min-height: 0; margin: .1rem 0 0; accent-color: var(--marca); flex: none; }
+.interruptor input, .tick-cab input { width: 1.35rem; height: 1.35rem; min-height: 0; margin: .1rem 0 0; accent-color: var(--marca); flex: none; }
 .interruptor small { display: block; color: var(--suave); font-size: .8125rem; }
 .interruptor.solo { margin: 0; align-items: center; }
 .receta-fila { display: grid; grid-template-columns: 1fr 6.5rem 2.75rem; gap: .4rem; align-items: center; margin-bottom: .4rem; }
@@ -619,6 +619,25 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
   .libro-fila { grid-template-columns: minmax(0, 1fr) auto auto; padding-left: .8rem; }
   .libro-dia { grid-column: 1 / -1; order: -1; font-size: .8125rem; }
 }
+
+/* Revisión de un ticket de compra leído de una foto */
+.tick-bandeja { margin-bottom: 1.1rem; }
+.tick-bandeja h3 { margin-top: 1rem; }
+.tick-lista { list-style: none; margin: 0 0 .9rem; padding: 0; border-block: 1px solid var(--borde); }
+.tick-fila + .tick-fila { border-top: 1px solid var(--borde); }
+.tick-cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.tick-cab input { margin: 0; }
+.tick-nombre { overflow-wrap: anywhere; }
+.tick-monto { font-weight: 600; white-space: nowrap; }
+.tick-cab:has(input:checked) .tick-nombre { font-weight: 600; }
+.tick-cab:not(:has(input:checked)) > span { color: var(--suave); }
+.tick-campos { padding: .35rem 0 .5rem; }
+.tick-estimado { margin: 0 0 .5rem; color: var(--suave); font-size: .875rem; font-style: italic; }
+.tick-estimado:empty { display: none; }
+.tick-suma { margin: 0 0 .9rem; padding: .6rem .75rem; border-radius: var(--radio-control); font-size: .9375rem; }
+.tick-suma.ok { background: var(--ok-suave); color: var(--ok); }
+.tick-suma.alerta { background: var(--alerta-suave); color: var(--alerta); font-weight: 600; }
+.tick-descartar { margin-top: .5rem; }
 
 /* Foto del sabor para la web */
 .foto-fila { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }

@@ -8,14 +8,17 @@ import { catalogo, invalidarCatalogo } from '../catalogo.js';
 import { irA } from '../app.js';
 import { linea } from '../graficos.js';
 import { puntos, cambio, impactoPorRoll, impactoPorCaja } from '../historial.js';
+import { presentacion } from '../compra.js';
 import { textoPanel } from '../textos.js';
 
 const TIPOS = [{ valor: 'ingrediente', texto: 'Ingrediente' }, { valor: 'packaging', texto: 'Packaging' }];
 const UNIDADES = [{ valor: 'g', texto: 'gramos (g)' }, { valor: 'ml', texto: 'mililitros (ml)' },
   { valor: 'un', texto: 'unidades (un)' }, { valor: 'paq', texto: 'paquetes (paq)' }, { valor: 'cm', texto: 'centímetros (cm)' }];
 // Precio legible por unidad de compra: el costo por gramo se muestra por kg, el de ml por litro y el de cm por metro.
-const porPresentacion = (costo, unidad) => (unidad === 'g' ? `${pesos(costo * 1000)}/kg`
-  : unidad === 'ml' ? `${pesos(costo * 1000)}/L` : unidad === 'cm' ? `${pesos(costo * 100)}/m` : `${pesos(costo)}/${unidad}`);
+const porPresentacion = (costo, unidadBase) => {
+  const { unidad, factor } = presentacion(unidadBase);
+  return `${pesos(costo * factor)}/${unidad}`;
+};
 
 export async function mostrar(cont, { id }) {
   return id ? ficha(cont, id === 'nuevo' ? null : id) : lista(cont);
@@ -227,8 +230,7 @@ async function leerHistorial(id) {
 
 function seccionHistorial({ compras, recetas, costos, enCajas }, insumo, cat) {
   // Por kg o por litro si la unidad base es g o ml, como en el resto de la ficha.
-  const escala = ['g', 'ml'].includes(insumo.unidad_base) ? 1000 : insumo.unidad_base === 'cm' ? 100 : 1;
-  const unidad = { g: 'kg', ml: 'L', cm: 'm' }[insumo.unidad_base] || insumo.unidad_base;
+  const { unidad, factor: escala } = presentacion(insumo.unidad_base);
   const pts = puntos(compras);
   const titulo = h('h3', {}, textoPanel('panel.insumos.historial', 'Historial de precios'));
   if (pts.length < 2) {

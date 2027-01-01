@@ -3,20 +3,17 @@
 const { configuracionLista, modoPrueba, responderJson, metodoPermitido, leerCuerpoJson, hashIp } = require('./_lib/supabase.js');
 const { MAX_CUERPO, armarPedido, guardarPedido, ErrorPedido } = require('./_lib/pedidos.js');
 const { configuracionPush, avisarPedidoNuevo } = require('./_lib/push.js');
+const { enSegundoPlano } = require('./_lib/segundo-plano.js');
 
 // Aviso push a los celulares de los dueños (fase 2 · 2.1), después de responderle al cliente.
-// waitUntil le pide a Vercel que no corte la función hasta que termine; fuera de Vercel no hace falta.
 function avisar(pedido, guardado, conf) {
   const vapid = configuracionPush();
   if (!vapid) return;
-  let tarea;
   try {
-    tarea = avisarPedidoNuevo(pedido, guardado, conf, require('web-push'), vapid);
+    enSegundoPlano(avisarPedidoNuevo(pedido, guardado, conf, require('web-push'), vapid));
   } catch (e) {
     console.error('Aviso push:', e.message); // sin web-push instalado (npm install) no hay avisos
-    return;
   }
-  try { require('@vercel/functions').waitUntil(tarea); } catch { /* fuera de Vercel la tarea sigue sola */ }
 }
 
 module.exports = async (req, res) => {

@@ -1,6 +1,6 @@
 // Avisos push a los celulares de los dueños: pedido nuevo (fase 2 · 2.1, lo manda /api/pedidos después de guardar
 // el pedido), cierre de mes (idea 4.4, lo manda el cron del día 1, /api/cierre-mes) y compras del viernes (idea 3.6,
-// el cron de los viernes, /api/compras-sabado). Van a todas las suscripciones
+// el cron de los viernes, /api/compras-sabado) y ticket leído (/api/leer-ticket). Van a todas las suscripciones
 // de push_suscripciones (una por endpoint). El cifrado de Web Push lo hace la librería web-push; acá solo se arma
 // el aviso y se limpian las suscripciones vencidas.
 const { encabezados } = require('./supabase.js');
@@ -59,6 +59,16 @@ function armarAvisoCompras(compras) {
   };
 }
 
+// Ticket leído (o no) por /api/leer-ticket: abre la revisión de ese ticket o, si no se pudo leer, la lista.
+function armarAvisoTicket(id, leido) {
+  return {
+    titulo: leido ? 'Ticket leído' : 'No se pudo leer el ticket',
+    cuerpo: leido ? 'Revisalo y guardá la compra' : 'Sacale otra foto: estirado, derecho y con buena luz',
+    url: leido ? `/admin/#/compras/${id}` : '/admin/#/compras',
+    tag: `ticket-${id}`,
+  };
+}
+
 // "Leche", "Leche y Huevos", "Leche, Huevos y Manteca".
 const unir = (nombres) => nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres.join('');
 
@@ -109,4 +119,6 @@ async function mandarAviso(aviso, { url, clave, fetch: pedir = fetch }, webpush,
   return resultado;
 }
 
-module.exports = { configuracionPush, armarAviso, armarAvisoCierre, armarAvisoCompras, avisarPedidoNuevo, mandarAviso };
+module.exports = {
+  configuracionPush, armarAviso, armarAvisoCierre, armarAvisoCompras, armarAvisoTicket, avisarPedidoNuevo, mandarAviso,
+};

@@ -2,7 +2,7 @@
 // Por insumo compara lo que dicen las recetas y las cajas ("según recetas") con lo que se usó de verdad
 // ("real" = según recetas + lo que faltó en los conteos). Viene de v_desvio_insumo.
 
-import { sumar } from './util.js';
+import { horaDe, sumar } from './util.js';
 
 export const REVISAR = 0.1; // a partir de ±10 % vale la pena mirar el insumo
 export const CONFIABLE = 2; // conteos comparados para que el % no sea casualidad
@@ -68,8 +68,6 @@ export function porConteo(historial) {
     filas: g.filas.sort((a, b) => Math.abs(Number(b.valor)) - Math.abs(Number(a.valor)) || a.nombre.localeCompare(b.nombre)),
   }));
 }
-
-const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-UY', { timeZone: 'America/Montevideo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 // ---------------------------------------------------------------- recetas propuestas
 // Uso real promedio por tanda de un ingrediente en un sabor = receta × (1 + desvío del ingrediente).

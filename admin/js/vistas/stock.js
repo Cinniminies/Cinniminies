@@ -3,7 +3,8 @@ import {
   h, vaciar, chips, interruptor, plural, pesos, cantidad, numero, fechaLarga, fechaCorta, hoyISO, toast, conBoton,
   campo, campoFecha, sumar,
 } from '../util.js';
-import { subnavProduccion, stat, filaLista, monto, pastilla, chipsUnidad } from '../componentes.js';
+import { subnavProduccion, stat, filaLista, monto, pastilla, elegirUnidad, selectorInsumo } from '../componentes.js';
+import { FACTOR_UNIDAD } from '../compra.js';
 import { catalogo } from '../catalogo.js';
 import { irA, refrescarSi } from '../app.js';
 import { textoPanel } from '../textos.js';
@@ -147,9 +148,6 @@ function resultado(cont, r, unidad) {
 
 // Pérdida de un insumo (se rompió una bolsa, se venció algo): sale del stock teórico. Lo que valía se muestra,
 // pero no se suma a gastos: la plata ya se contó al cargar la compra.
-const UNIDADES_PERDIDA = { g: ['kg', 'g'], ml: ['L', 'ml'], un: ['un'], paq: ['paq'], cm: ['m', 'cm'] };
-const FACTOR_PERDIDA = { g: 1, kg: 1000, ml: 1, L: 1000, un: 1, paq: 1, cm: 1, m: 100 };
-
 async function perdida(cont) {
   const [cat, costos, ultimas] = await Promise.all([
     catalogo(),
@@ -160,7 +158,7 @@ async function perdida(cont) {
   const costoDe = Object.fromEntries(costos.map((c) => [c.insumo_id, Number(c.costo_unitario) || 0]));
   const f = { fecha: hoyISO(), insumo: '', cantidad: '', unidad: null, motivo: '' };
   const insumo = () => (f.insumo ? cat.insumo(f.insumo) : null);
-  const base = () => Number(f.cantidad) * (FACTOR_PERDIDA[f.unidad] || 1);
+  const base = () => Number(f.cantidad) * (FACTOR_UNIDAD[f.unidad] || 1);
 
   const unidadesCont = h('div');
   const vistaPrevia = h('p', { class: 'ayuda' });
@@ -169,18 +167,9 @@ async function perdida(cont) {
     if (!i || !(Number(f.cantidad) > 0)) { vaciar(vistaPrevia); return; }
     vaciar(vistaPrevia, `= ${cantidad(base(), i.unidad_base)} · valía ${pesos(base() * (costoDe[i.id] || 0))}`);
   }
-  function dibujarUnidades() {
-    const i = insumo();
-    const lista = i ? UNIDADES_PERDIDA[i.unidad_base] || [i.unidad_base] : [];
-    if (!lista.includes(f.unidad)) f.unidad = lista[0] || null;
-    vaciar(unidadesCont, chipsUnidad(lista, f.unidad, (u) => { f.unidad = u; previa(); }));
-  }
-
-  const activos = (tipo) => cat.insumos.filter((i) => i.tipo === tipo && i.activo).map((i) => h('option', { value: i.id }, i.nombre));
-  const selInsumo = h('select', { onchange: (e) => { f.insumo = e.target.value; dibujarUnidades(); previa(); } },
-    h('option', { value: '' }, 'Elegí qué se perdió…'),
-    h('optgroup', { label: 'Ingredientes' }, activos('ingrediente')),
-    h('optgroup', { label: 'Packaging' }, activos('packaging')));
+  const selInsumo = selectorInsumo(cat, {
+    vacio: 'Elegí qué se perdió…', alCambiar: (v) => { f.insumo = v; elegirUnidad(unidadesCont, insumo(), f, previa); previa(); },
+  });
 
   const guardar = h('button', { class: 'btn primario bloque', type: 'button' }, 'Guardar pérdida');
   guardar.onclick = () => conBoton(guardar, async () => {
