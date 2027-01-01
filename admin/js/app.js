@@ -1,9 +1,10 @@
 import { sb, q, alEscribir } from './db.js';
-import { h, vaciar, campo, toast, mostrarError, conBoton, transicionar, debounce } from './util.js';
+import { h, vaciar, campo, toast, mostrarError, conBoton, transicionar } from './util.js';
 import { icono } from './iconos.js';
 import { EN_LA_BARRA, MAS_USADAS, lugarEnProduccion } from './secciones.js';
 import { marcarSeccion, cerrarPanel } from './navegacion.js';
 import { cargarTextosPanel, textoPanel } from './textos.js';
+import { cuidarTeclado } from './teclado.js';
 import { cuidarVersion } from './version.js';
 
 // Rutas: '#/ventas/:id' → { id }. Cada vista exporta `mostrar(contenedor, params)`.
@@ -389,36 +390,7 @@ sb.auth.onAuthStateChange((evento, session) => {
   if (evento === 'PASSWORD_RECOVERY') toast('Elegí una contraseña nueva en Más → Cuenta → Contraseña');
 });
 
-// iOS 26 (app instalada y Safari): al cerrar el teclado la barra de abajo a veces queda flotando a mitad
-// de pantalla hasta que se scrollea. Pasa sobre todo en páginas largas que se scrollearon con el teclado
-// abierto (Conteo): ahí el navegador ya informa las medidas bien, así que no se puede detectar y se cura
-// siempre. Ocultar y mostrar la página en el mismo cuadro (no se llega a ver) lo obliga a volver a medir,
-// y mover el scroll un píxel y volver es lo mismo que la destraba al scrollear a mano.
-const editable = (el) => el?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable]');
-function curarVisor() {
-  if (editable(document.activeElement)) return; // pasó a otro campo: el teclado sigue abierto
-  const y = window.scrollY;
-  document.body.style.display = 'none';
-  void document.body.offsetHeight;
-  document.body.style.display = '';
-  window.scrollTo(0, y > 0 ? y - 1 : y + 1);
-  requestAnimationFrame(() => window.scrollTo(0, y));
-}
-// Solo después de salir de un campo (no en cualquier resize: en Android la barra del navegador cambia
-// el alto al scrollear). El teclado tarda distinto en cerrarse: se cura enseguida, cuando el visor deja
-// de cambiar de tamaño (el resize salta muchas veces mientras baja) y, por las dudas, al segundo.
-const curarAlAsentarse = debounce(curarVisor, 100);
-document.addEventListener('focusout', (e) => {
-  if (!editable(e.target)) return;
-  const visor = window.visualViewport;
-  visor?.addEventListener('resize', curarAlAsentarse);
-  setTimeout(curarVisor, 150);
-  setTimeout(() => {
-    visor?.removeEventListener('resize', curarAlAsentarse);
-    curarVisor();
-  }, 1000);
-});
-
+cuidarTeclado(document.getElementById('tabs'), document.querySelector('.panel-velo'));
 cuidarVersion();
 
 export function irA(hash) {

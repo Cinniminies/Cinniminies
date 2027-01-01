@@ -31,6 +31,7 @@ la web pública: HTML, CSS y módulos ES, sin nada que compilar. Vercel la sirve
 | `js/app.js` | Login, control de acceso y rutas (`#/panel`, `#/venta`, `#/ventas/:id`, …). |
 | `js/secciones.js` | El menú: todas las secciones por grupo, las de la barra y las más usadas. Sumar una sección es una fila acá y otra en `RUTAS`. |
 | `js/navegacion.js`, `js/gestos.js` | La barra flotante del celular, el panel "Más" y el menú lateral; los gestos con el dedo. |
+| `js/teclado.js` | Mantiene la barra flotante apoyada en el teclado del celular y la destraba al cerrarlo (iOS 26). |
 | `js/db.js`, `js/catalogo.js` | Cliente de Supabase y catálogo en memoria (sabores, formatos, insumos). |
 | `js/version.js` | Registra `sw.js` y avisa cuando hay una versión nueva. |
 | `js/componentes.js` | Piezas de varias pantallas: fila de lista, etiquetas, tarjeta de un número, caja vacía, link externo, selector de cliente con autocompletar, editor de productos (formatos + sabores + caja), precios, libro de caja y rolls por sabor. |
@@ -159,7 +160,7 @@ fila, así que si la fila falta el panel se ve igual. Al guardar un `panel.*` se
 ## Navegación
 
 - **Celular:** barra flotante con Inicio, **+ Venta** y **Más**; es de vidrio, la única pieza con transparencia. Se achica al
-  bajar. En un formulario, su botón de guardar ocupa el lugar de + Venta.
+  bajar. En un formulario, su botón de guardar ocupa el lugar de + Venta. Al escribir, sube con el teclado y queda apoyada en él.
   - **Más** abre un panel con las seis secciones más usadas; "Todas las secciones" muestra el resto por grupo.
   - **Gestos:** deslizar para arriba desde la barra abre el panel (más arriba, todo) y para abajo lo cierra; de costado se pasa
     entre Plan, Tandas, Stock, Compras y ¿Qué compro?. Todo se puede hacer también tocando.

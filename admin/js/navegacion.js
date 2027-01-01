@@ -65,7 +65,8 @@ function rotularVerTodas() {
 function medirPanel() {
   rotularVerTodas(); // los textos del panel llegan de la base después de cargar este módulo
   const alto = cabeza.offsetHeight;
-  const lugar = tabs.getBoundingClientRect().top - document.querySelector('.barra').getBoundingClientRect().bottom;
+  // offsetTop: el lugar de la barra sin contar lo que la sube el teclado, que se cierra al abrir el panel.
+  const lugar = tabs.offsetTop - document.querySelector('.barra').getBoundingClientRect().bottom;
   const entero = demas.scrollHeight;
   const altoDemas = Math.min(entero, lugar - alto - AIRE);
   demas.classList.toggle('con-scroll', entero > altoDemas);
@@ -112,10 +113,17 @@ velo.onclick = cerrarPanel;
 panel.addEventListener('click', (e) => { if (e.target.closest('a')) cerrarPanel(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
 LATERAL.addEventListener('change', cerrarPanel);
+// Si cambia el alto de la página con el panel abierto (se giró el celular o se cerró el teclado), se vuelve a medir.
+window.addEventListener('resize', () => {
+  if (posicion === CERRADO) return;
+  medirPanel();
+  ponerPanel(posicion);
+});
 
-// Deslizar para arriba desde la barra abre el panel y lo estira; para abajo, lo achica y lo cierra.
+// Deslizar para arriba desde la barra abre el panel y lo estira; para abajo, lo achica y lo cierra. Con el teclado abierto no:
+// el panel quedaría atrás.
 const arrastrePanel = {
-  empieza: ({ target }) => !esLateral() && !target.closest('.con-scroll'),
+  empieza: ({ target }) => !esLateral() && !document.body.classList.contains('con-teclado') && !target.closest('.con-scroll'),
   mueve: (corrido) => {
     if (!panel.classList.contains('abierto')) medirPanel();
     panel.classList.add('abierto', 'con-dedo');

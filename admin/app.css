@@ -243,6 +243,10 @@ main:focus { outline: none; }
     view-transition-name: guardar; }
   .guardar .btn { width: 100%; height: calc(var(--alto-tabs) - 2 * var(--aire-tabs)); min-height: 0; padding: 0 .75rem;
     border-radius: 1.6rem; font-size: 1rem; font-weight: 700; line-height: 1.15; }
+
+  /* Con el teclado abierto, la barra (y su botón de guardar) se apoya en él: --teclado es lo que tapa (js/teclado.js). Ahí no
+     hace falta el margen del borde de la pantalla. */
+  .con-teclado :is(.tabs, .guardar) { translate: 0 calc(var(--bajo-tabs) - .75rem - var(--teclado)); }
   .vista { touch-action: pan-y pinch-zoom; } /* de costado, el gesto es para cambiar de pestaña */
 }
 
@@ -799,7 +803,9 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
 a.fila:active, button.fila:active, summary.fila:active { background: var(--marca-suave); }
 /* Con "reducir movimiento" nada de esto existe: ni se hunde lo que se toca ni se abren los desplegables de a poco. */
 @media (prefers-reduced-motion: no-preference) {
-  .tabs { transition: width var(--mov-lenta) var(--mov-curva), height var(--mov-lenta) var(--mov-curva); }
+  .tabs, .guardar { transition: translate var(--mov-lenta) var(--mov-curva), width var(--mov-lenta) var(--mov-curva),
+    height var(--mov-lenta) var(--mov-curva); }
+  .teclado-quieto :is(.tabs, .guardar) { transition-property: width, height; }
   .panel-secciones:not(.con-dedo) { transition: opacity var(--mov-normal) var(--mov-curva), transform var(--mov-lenta) var(--mov-curva),
     visibility var(--mov-lenta); }
   .panel-secciones:not(.con-dedo) .panel-demas { transition: height var(--mov-lenta) var(--mov-curva); }

@@ -313,7 +313,7 @@ export function debounce(fn, ms = 300) {
 // son los tokens --mov-* de app.css, la misma fuente que usa el CSS. Con "reducir movimiento" no se anima nada.
 // Se leen una vez, en la primera animación: leerlos con el DOM recién cambiado forzaría un recálculo de estilos.
 let movimiento = null;
-function leerMovimiento() {
+export function leerMovimiento() {
   if (movimiento) return movimiento;
   const estilos = getComputedStyle(document.documentElement);
   const token = (nombre) => estilos.getPropertyValue(`--mov-${nombre}`).trim();
@@ -325,7 +325,7 @@ function leerMovimiento() {
   return movimiento;
 }
 // Sin DOM (las pruebas en Node) no hay movimiento.
-const sinMovimiento = () => !globalThis.matchMedia || leerMovimiento().reducido.matches;
+export const sinMovimiento = () => !globalThis.matchMedia || leerMovimiento().reducido.matches;
 
 // Anima `el` con la Web Animations API. `duracion`: 'rapida', 'normal' o 'lenta'; `pseudo`: '::after'.
 // Devuelve la animación, o null si no se anima.
