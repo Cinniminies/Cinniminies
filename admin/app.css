@@ -244,9 +244,9 @@ main:focus { outline: none; }
   .guardar .btn { width: 100%; height: calc(var(--alto-tabs) - 2 * var(--aire-tabs)); min-height: 0; padding: 0 .75rem;
     border-radius: 1.6rem; font-size: 1rem; font-weight: 700; line-height: 1.15; }
 
-  /* Con el teclado abierto, la barra (y su botón de guardar) se apoya en él: --teclado es lo que tapa (js/teclado.js). Ahí no
-     hace falta el margen del borde de la pantalla. */
-  .con-teclado :is(.tabs, .guardar) { translate: 0 calc(var(--bajo-tabs) - .75rem - var(--teclado)); }
+  /* Con el teclado abierto, la barra (y su botón de guardar) se apoya en él, a 4 px: --teclado es lo que tapa
+     (js/teclado.js). Ahí no hace falta el margen del borde de la pantalla. Los dueños pidieron 5 px como máximo. */
+  .con-teclado :is(.tabs, .guardar) { translate: 0 calc(var(--bajo-tabs) - 4px - var(--teclado)); }
   .vista { touch-action: pan-y pinch-zoom; } /* de costado, el gesto es para cambiar de pestaña */
 }
 
