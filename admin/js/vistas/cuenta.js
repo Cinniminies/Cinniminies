@@ -70,16 +70,8 @@ function filaTema() {
     h('div', { class: 't2' }, textoPanel('panel.tema.ayuda', 'Automático sigue al celular')), { debajo: opciones });
 }
 
-// Todo lo que no es de uso diario, agrupado. Cada destino está a un toque. En pantallas grandes
-// Negocio y Catálogo están en el menú lateral y acá queda solo la cuenta.
+// La cuenta: avisos, tema, dispositivos, contraseña y salir.
 export async function mostrar(cont) {
-  const item = (href, ico, texto, sub) => h('li', {}, h('a', { class: 'fila', href },
-    h('span', { class: 'fila-ico' }, icono(ico)),
-    h('div', { class: 'princ' }, h('div', { class: 't1' }, texto), sub ? h('div', { class: 't2' }, sub) : null),
-    icono('derecha', 'icono chev')));
-  const seccion = (titulo, ...items) => h('div', { class: 'solo-celular' },
-    h('h2', { class: 'seccion-titulo' }, titulo), h('ul', { class: 'lista' }, items));
-
   const clave = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8 });
   const repetir = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8 });
   const guardarClave = h('button', { class: 'btn', type: 'button' }, 'Guardar contraseña');
@@ -99,32 +91,6 @@ export async function mostrar(cont) {
   salir.onclick = () => conBoton(salir, () => sb.auth.signOut());
 
   vaciar(cont,
-    seccion('Negocio',
-      item('#/pedidos', 'carrito', 'Pedidos web',
-        textoPanel('panel.mas.pedidos', 'Los que llegan desde la web: confirmar o rechazar')),
-      item('#/clientes', 'clientes', 'Clientes', textoPanel('panel.mas.clientes', 'Libreta, historial y duplicados')),
-      item('#/recomendaciones', 'regalo', 'Recomendaciones',
-        textoPanel('panel.mas.recomendaciones', 'Campaña de descuento por recomendar, códigos y resultados')),
-      item('#/promos', 'etiqueta', 'Promociones',
-        textoPanel('panel.mas.promos', 'Descuentos por fechas en las Box y sabores que elijas')),
-      item('#/gastos', 'gasto', 'Gastos e ingresos',
-        textoPanel('panel.mas.gastos', 'Mermas, comisiones, retiros y aportes de socios')),
-      item('#/cierre', 'grafico', 'Cierre de mes',
-        textoPanel('panel.mas.cierre', 'Resumen del mes para guardar en PDF o mandar por WhatsApp'))),
-    seccion('Catálogo',
-      item('#/sabores', 'roll', 'Sabores y recetas',
-        textoPanel('panel.mas.sabores', 'Activar, ocultar en la web, precio por unidad')),
-      item('#/formatos', 'caja', 'Formatos', textoPanel('panel.mas.formatos', 'Cajas, personalizado y unidad')),
-      item('#/precios', 'etiqueta', 'Precios', textoPanel('panel.mas.precios', 'Vigentes, programados e historial')),
-      item('#/insumos', 'bolsa', 'Insumos', textoPanel('panel.mas.insumos', 'Ingredientes, packaging y mínimos')),
-      item('#/catalogo', 'grafico', 'Costos y márgenes', textoPanel('panel.mas.catalogo', 'Costo por roll y margen por caja'))),
-    seccion('Web',
-      item('#/web', 'etiqueta', 'Textos e imágenes',
-        textoPanel('panel.mas.web', 'Inicio, dónde encontrarnos, contacto y WhatsApp de la web')),
-      item('#/redes', 'redes', 'Instagram', textoPanel('panel.mas.redes', 'Seguidores, vistas y sugerencias de contenido')),
-      item('#/visitas', 'grafico', 'Visitas',
-        textoPanel('panel.mas.visitas', 'Cuántos entran a la web, de dónde vienen y cuántos piden'))),
-    h('h2', { class: 'seccion-titulo' }, 'Cuenta'),
     h('ul', { class: 'lista' },
       filaAvisos(),
       filaTema(),

@@ -1,37 +1,39 @@
 import { sb, q, alEscribir } from './db.js';
 import { h, vaciar, campo, toast, mostrarError, conBoton, transicionar, debounce } from './util.js';
 import { icono } from './iconos.js';
+import { EN_LA_BARRA, MAS_USADAS, lugarEnProduccion } from './secciones.js';
+import { marcarSeccion, cerrarPanel } from './navegacion.js';
 import { cargarTextosPanel, textoPanel } from './textos.js';
 import { cuidarVersion } from './version.js';
 
 // Rutas: '#/ventas/:id' → { id }. Cada vista exporta `mostrar(contenedor, params)`.
-// [título, módulo, pestaña que se marca, a dónde vuelve "←" (null = es una pantalla principal), si se conserva al dejarla]
+// [título, módulo, si se conserva al dejarla]
 // Se conservan las de consulta (pantallasGuardadas); los formularios y las calculadoras arrancan con los datos del momento.
 const RUTAS = {
-  panel: ['Inicio', () => import('./vistas/panel.js'), 'panel', null, true],
-  venta: ['Nueva venta', () => import('./vistas/venta.js'), 'venta', null],
-  ventas: ['Ventas', () => import('./vistas/ventas.js'), 'ventas', null, true],
-  tandas: ['Producción', () => import('./vistas/tandas.js'), 'produccion', null, true],
-  stock: ['Producción', () => import('./vistas/stock.js'), 'produccion', null, true],
-  compras: ['Producción', () => import('./vistas/compras.js'), 'produccion', null, true],
-  comprar: ['Producción', () => import('./vistas/comprar.js'), 'produccion', null],
-  plan: ['Producción', () => import('./vistas/plan.js'), 'produccion', null],
-  mas: ['Más', () => import('./vistas/mas.js'), 'mas', null, true],
-  dispositivos: ['Dispositivos', () => import('./vistas/dispositivos.js'), 'mas', '#/mas'],
-  web: ['Textos e imágenes de la web', () => import('./vistas/web.js'), 'mas', '#/mas'],
-  pedidos: ['Pedidos web', () => import('./vistas/pedidos.js'), 'mas', '#/mas', true],
-  cierre: ['Cierre de mes', () => import('./vistas/cierre.js'), 'mas', '#/mas'],
-  recomendaciones: ['Recomendaciones', () => import('./vistas/recomendaciones.js'), 'mas', '#/mas'],
-  promos: ['Promociones', () => import('./vistas/promos.js'), 'mas', '#/mas'],
-  gastos: ['Gastos e ingresos', () => import('./vistas/gastos.js'), 'mas', '#/mas', true],
-  clientes: ['Clientes', () => import('./vistas/clientes.js'), 'mas', '#/mas', true],
-  catalogo: ['Costos y márgenes', () => import('./vistas/catalogo.js'), 'mas', '#/mas', true],
-  sabores: ['Sabores', () => import('./vistas/sabores.js'), 'mas', '#/mas', true],
-  insumos: ['Insumos', () => import('./vistas/insumos.js'), 'mas', '#/mas', true],
-  formatos: ['Formatos', () => import('./vistas/formatos.js'), 'mas', '#/mas', true],
-  precios: ['Precios', () => import('./vistas/precios.js'), 'mas', '#/mas'],
-  redes: ['Redes', () => import('./vistas/redes.js'), 'mas', '#/mas', true],
-  visitas: ['Visitas a la web', () => import('./vistas/visitas.js'), 'mas', '#/mas', true],
+  panel: ['Inicio', () => import('./vistas/panel.js'), true],
+  venta: ['Nueva venta', () => import('./vistas/venta.js')],
+  ventas: ['Ventas', () => import('./vistas/ventas.js'), true],
+  tandas: ['Producción', () => import('./vistas/tandas.js'), true],
+  stock: ['Producción', () => import('./vistas/stock.js'), true],
+  compras: ['Producción', () => import('./vistas/compras.js'), true],
+  comprar: ['Producción', () => import('./vistas/comprar.js')],
+  plan: ['Producción', () => import('./vistas/plan.js')],
+  cuenta: ['Cuenta', () => import('./vistas/cuenta.js'), true],
+  dispositivos: ['Dispositivos', () => import('./vistas/dispositivos.js')],
+  web: ['Textos e imágenes de la web', () => import('./vistas/web.js')],
+  pedidos: ['Pedidos web', () => import('./vistas/pedidos.js'), true],
+  cierre: ['Cierre de mes', () => import('./vistas/cierre.js')],
+  recomendaciones: ['Recomendaciones', () => import('./vistas/recomendaciones.js')],
+  promos: ['Promociones', () => import('./vistas/promos.js')],
+  gastos: ['Gastos e ingresos', () => import('./vistas/gastos.js'), true],
+  clientes: ['Clientes', () => import('./vistas/clientes.js'), true],
+  catalogo: ['Costos y márgenes', () => import('./vistas/catalogo.js'), true],
+  sabores: ['Sabores', () => import('./vistas/sabores.js'), true],
+  insumos: ['Insumos', () => import('./vistas/insumos.js'), true],
+  formatos: ['Formatos', () => import('./vistas/formatos.js'), true],
+  precios: ['Precios', () => import('./vistas/precios.js')],
+  redes: ['Redes', () => import('./vistas/redes.js'), true],
+  visitas: ['Visitas a la web', () => import('./vistas/visitas.js'), true],
 };
 // Subpantallas: a dónde vuelve "←" desde una ficha o un formulario.
 function volverDe(ruta, id, accion) {
@@ -45,49 +47,8 @@ function volverDe(ruta, id, accion) {
   if (id && ['clientes', 'sabores', 'insumos', 'formatos'].includes(ruta)) {
     return [`#/${ruta}`, id === 'nuevo' ? nuevo[ruta] : RUTAS[ruta][0]];
   }
-  return [RUTAS[ruta][3], RUTAS[ruta][0]];
+  return [ruta === 'dispositivos' ? '#/cuenta' : null, RUTAS[ruta][0]];
 }
-
-// Producción agrupa cinco pantallas; la pestaña vuelve a la última que se usó.
-export const PRODUCCION = [['plan', 'Plan'], ['tandas', 'Tandas'], ['stock', 'Stock'], ['compras', 'Compras'], ['comprar', '¿Qué compro?']];
-const ultimaProduccion = () => {
-  try { return sessionStorage.getItem('produccion') || 'tandas'; } catch { return 'tandas'; }
-};
-
-// Menú. En el celular: 5 pestañas abajo ('ambos' + 'celular'). En pantallas grandes: menú lateral
-// con todas las secciones ('ambos' + 'lateral'), así Producción y lo que estaba en "Más" quedan a un
-// clic y "Más" pasa a ser solo la cuenta.
-// [clave, texto, ícono, destino, dónde, grupo del menú lateral]. "+ Venta" va al medio en el celular
-// y arriba de todo en el menú lateral (por CSS).
-const MENU = [
-  ['panel', 'Inicio', 'inicio', () => '#/panel', 'ambos'],
-  ['ventas', 'Ventas', 'ventas', () => '#/ventas', 'ambos'],
-  ['venta', 'Venta', 'nuevo', () => '#/venta', 'ambos'],
-  ['produccion', 'Producción', 'roll', () => `#/${ultimaProduccion()}`, 'celular'],
-  ['plan', 'Plan de horneado', 'reloj', () => '#/plan', 'lateral', 'Producción'],
-  ['tandas', 'Tandas', 'roll', () => '#/tandas', 'lateral', 'Producción'],
-  ['stock', 'Stock', 'stock', () => '#/stock', 'lateral', 'Producción'],
-  ['compras', 'Compras', 'bolsa', () => '#/compras', 'lateral', 'Producción'],
-  ['comprar', '¿Qué compro?', 'carrito', () => '#/comprar', 'lateral', 'Producción'],
-  ['pedidos', 'Pedidos web', 'carrito', () => '#/pedidos', 'lateral', 'Negocio'],
-  ['clientes', 'Clientes', 'clientes', () => '#/clientes', 'lateral', 'Negocio'],
-  ['recomendaciones', 'Recomendaciones', 'regalo', () => '#/recomendaciones', 'lateral', 'Negocio'],
-  ['promos', 'Promociones', 'etiqueta', () => '#/promos', 'lateral', 'Negocio'],
-  ['gastos', 'Gastos e ingresos', 'gasto', () => '#/gastos', 'lateral', 'Negocio'],
-  ['cierre', 'Cierre de mes', 'grafico', () => '#/cierre', 'lateral', 'Negocio'],
-  ['sabores', 'Sabores y recetas', 'roll', () => '#/sabores', 'lateral', 'Catálogo'],
-  ['formatos', 'Formatos', 'caja', () => '#/formatos', 'lateral', 'Catálogo'],
-  ['precios', 'Precios', 'etiqueta', () => '#/precios', 'lateral', 'Catálogo'],
-  ['insumos', 'Insumos', 'bolsa', () => '#/insumos', 'lateral', 'Catálogo'],
-  ['catalogo', 'Costos y márgenes', 'grafico', () => '#/catalogo', 'lateral', 'Catálogo'],
-  ['web', 'Textos e imágenes', 'etiqueta', () => '#/web', 'lateral', 'Web'],
-  ['redes', 'Instagram', 'redes', () => '#/redes', 'lateral', 'Web'],
-  ['visitas', 'Visitas', 'grafico', () => '#/visitas', 'lateral', 'Web'],
-  ['mas', 'Más', 'menu', () => '#/mas', 'celular'],
-  ['cuenta', 'Cuenta', 'llave', () => '#/mas', 'lateral', ' '],
-];
-const LATERAL = window.matchMedia('(min-width: 900px)');
-const esLateral = () => LATERAL.matches;
 
 const vista = document.getElementById('vista');
 const tabs = document.getElementById('tabs');
@@ -96,29 +57,6 @@ const atras = document.getElementById('atras');
 const marca = document.getElementById('marca');
 atras.append(icono('atras'));
 
-let grupoActual = null;
-for (const [clave, texto, ico, , donde, grupo] of MENU) {
-  if (grupo && grupo !== grupoActual) {
-    tabs.append(h('div', { class: 'tabs-grupo solo-lateral', 'aria-hidden': grupo.trim() ? null : 'true' }, grupo));
-  }
-  grupoActual = grupo || null;
-  tabs.append(h('a', {
-    'data-tab': clave,
-    class: [clave === 'venta' ? 'tab-principal' : '', donde === 'ambos' ? '' : `solo-${donde}`].join(' ').trim() || null,
-  }, h('span', { class: 'ico' }, icono(ico)), h('span', { class: 'tab-texto' }, texto)));
-}
-// En el celular se marca la pestaña del grupo (Producción, Más); en el menú lateral, la pantalla.
-function marcarPestana(pestana, ruta) {
-  for (const a of tabs.querySelectorAll('a')) {
-    const [clave, , , destino, donde] = MENU.find(([c]) => c === a.dataset.tab);
-    a.href = destino();
-    const es = donde === 'lateral' ? (clave === 'cuenta' ? ruta === 'mas' : clave === ruta)
-      : donde === 'celular' ? clave === pestana
-      : clave === pestana || clave === ruta;
-    a.classList.toggle('activo', es);
-    if (es) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  }
-}
 export const sesion = { usuario: null, nombre: null, prueba: false };
 
 // El link del mail vuelve con '#access_token=…' o '#error=…&error_description=…'. supabase-js lee
@@ -143,26 +81,19 @@ const TRADUCCIONES = [
 const traducir = (msg) => TRADUCCIONES.find(([re]) => re.test(msg))?.[1] || msg;
 
 function rutaActual() {
-  const [pedida = 'panel', ...resto] = location.hash.replace(/^#\/?/, '').split('/');
-  // "Producción" no es una pantalla: abre la última de sus subpantallas que se usó.
-  const nombre = pedida === 'produccion' ? ultimaProduccion() : pedida;
-  if (nombre !== pedida) history.replaceState(null, '', `#/${nombre}`);
+  const [nombre, ...resto] = location.hash.replace(/^#\/?/, '').split('/');
   return [RUTAS[nombre] ? nombre : 'panel', resto];
 }
 
-// Barra de arriba (título y "←") y pestaña marcada. Se rehace sola al cambiar el ancho, sin
-// volver a cargar la pantalla (no se pierde lo que se estaba escribiendo).
+// Barra de arriba (título y "←") y sección marcada.
 function actualizarBarra(ruta, resto) {
-  let [volver, texto] = volverDe(ruta, resto[0], resto[1]);
-  // En el menú lateral, lo que era de "Más" es una pantalla principal: sin "←" a una lista que ya no está.
-  if (esLateral() && volver === '#/mas') volver = null;
-  if (esLateral() && ruta === 'mas') texto = 'Cuenta';
+  const [volver, texto] = volverDe(ruta, resto[0], resto[1]);
   titulo.textContent = texto;
   document.title = `${texto} · Cinniminies`;
   atras.hidden = !volver;
   marca.hidden = !!volver;
   atras.onclick = () => { location.hash = volver; };
-  marcarPestana(RUTAS[ruta][2], ruta);
+  marcarSeccion(ruta);
 }
 
 // Lo que tarda en aparecer "Cargando…": hasta ahí sigue a la vista la pantalla anterior, sin parpadeo.
@@ -185,8 +116,10 @@ window.addEventListener('popstate', (e) => { animadaPorElSistema = !!e.hasUAVisu
 history.scrollRestoration = 'manual'; // el scroll de cada pantalla lo repone ponerPantalla
 
 // Entrar a una ficha desde su lista va hacia adelante; volver a la lista, hacia atrás; lo demás se funde.
-// `volver` es a dónde lleva "←" en cada una.
+// `volver` es a dónde lleva "←" en cada una. Las pestañas de Producción van una al lado de la otra.
 function direccionEntre(desde, hacia) {
+  const [salida, llegada] = [desde?.hash, hacia.hash].map(lugarEnProduccion);
+  if (salida >= 0 && llegada >= 0 && salida !== llegada) return llegada > salida ? 'adelante' : 'atras';
   if (hacia.volver && hacia.volver === desde?.hash) return 'adelante';
   return desde?.volver === hacia.hash ? 'atras' : 'fundido';
 }
@@ -240,12 +173,10 @@ function ponerCargando() {
 async function enrutar() {
   if (!sesion.nombre) return;
   const [ruta, resto] = rutaActual();
-  const [, cargar, pestana, , seConserva] = RUTAS[ruta];
+  const [, cargar, seConserva] = RUTAS[ruta];
   const hash = `#/${[ruta, ...resto].join('/')}`;
   const esta = ++navegacion;
-  if (pestana === 'produccion' && !resto[0]) {
-    try { sessionStorage.setItem('produccion', ruta); } catch { /* sin almacenamiento: vuelve a Tandas */ }
-  }
+  cerrarPanel();
   const destino = { hash, volver: volverDe(ruta, resto[0], resto[1])[0] };
   const direccion = direccionEntre(lugar, destino);
   lugar = destino;
@@ -276,19 +207,20 @@ async function enrutar() {
   }
 }
 
-// Con la primera pantalla lista (y ya quieta), trae los módulos de las demás principales: al tocarlas solo faltan los datos.
+// Con la primera pantalla lista (y ya quieta), trae los módulos de las que más se usan: al tocarlas solo faltan los datos.
 let precargadas = false;
 function precargarVistas() {
   if (precargadas) return;
   precargadas = true;
   setTimeout(() => {
-    for (const [, cargar, , volver] of Object.values(RUTAS)) if (!volver) cargar().catch(() => {});
+    for (const ruta of [...EN_LA_BARRA, ...MAS_USADAS]) RUTAS[ruta][1]().catch(() => {});
   }, 1000);
 }
 
 // Al salir de la sesión no queda nada de ella: ni pantallas en memoria ni una a medio cargar.
 function cerrarPantallas() {
   navegacion++;
+  cerrarPanel();
   pantallasGuardadas.clear();
   lugar = null;
 }
@@ -441,20 +373,20 @@ function pantallaDispositivo(disp) {
     h('div', { class: 'card' },
       h('h2', {}, 'Este dispositivo no está autorizado'),
       disp.estado === 'pendiente'
-        ? [h('p', {}, 'Ya está pedido. Desde un celular o compu donde ya uses la app, entrá a Más → Dispositivos y autorizá ',
+        ? [h('p', {}, 'Ya está pedido. Desde un celular o compu donde ya uses la app, ',
+          'entrá a Más → Cuenta → Dispositivos y autorizá ',
           h('strong', {}, disp.nombre), ' (código ', h('strong', {}, disp.codigo), ').'), ya]
         : [h('p', {}, 'Por seguridad, la app solo funciona en los dispositivos que autorizan ustedes. '
-          + 'Pedí la autorización y aprobala desde uno donde ya uses la app (Más → Dispositivos).'),
+          + 'Pedí la autorización y aprobala desde uno donde ya uses la app (Más → Cuenta → Dispositivos).'),
         campo('Nombre de este dispositivo', nombre, 'Para reconocerlo en la lista.'), pedir]),
     h('p', { class: 'pie' }, salir)));
 }
 
 window.addEventListener('hashchange', enrutar);
-LATERAL.addEventListener('change', () => { if (sesion.nombre) actualizarBarra(...rutaActual()); });
 sb.auth.onAuthStateChange((evento, session) => {
   // Diferido: no se puede llamar a Supabase dentro del callback (bloquea el cliente).
   setTimeout(() => alCambiarSesion(session), 0);
-  if (evento === 'PASSWORD_RECOVERY') toast('Elegí una contraseña nueva en Más → Contraseña');
+  if (evento === 'PASSWORD_RECOVERY') toast('Elegí una contraseña nueva en Más → Cuenta → Contraseña');
 });
 
 // iOS 26 (app instalada y Safari): al cerrar el teclado la barra de abajo a veces queda flotando a mitad

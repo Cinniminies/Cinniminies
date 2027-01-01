@@ -4,7 +4,7 @@ import {
 } from './util.js';
 import { partes } from './graficos.js';
 import { UNIDADES_CARGA } from './compra.js';
-import { PRODUCCION } from './app.js';
+import { PRODUCCION } from './secciones.js';
 import { textoPanel } from './textos.js';
 
 

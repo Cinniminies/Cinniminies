@@ -11,6 +11,8 @@ Antes de crear una función, un componente o una clase CSS, buscar con `grep` si
 |---|---|
 | `admin/js/util.js` | `h`, `vaciar`, formatos (`pesos`, `numero`, `cantidad`, `plural`, `fechaCorta`, `fechaLarga`, `nombreMes`), fechas (`hoyISO`, `horaDe`, `mesISO`, `proximoSabado`, `diaDeLaSemana`, `sumarDias`, `sumarMeses`), `sumar(lista, valorDe)`, controles (`chips`, `stepper`, `campo`, `interruptor`, `campoFecha`), `toast`, `conBoton`, `debounce` |
 | `admin/js/db.js` | `sb`, `q` (consulta que tira el error), `rpc`, `contar` |
+| `admin/js/secciones.js` | `SECCIONES` (el menú), `MAS_USADAS`, `PRODUCCION` |
+| `admin/js/gestos.js` | `arrastrar(zona, eje, { empieza, mueve, suelta })` para gestos con el dedo |
 | `admin/js/catalogo.js` | `catalogo()` en memoria: sabores, formatos, insumos, parámetros |
 | `admin/js/componentes.js` | `filaLista({ href, titulo, detalle, derecha })`, `pastilla(clase, texto)`, `linkExterno(href, contenido, { clase })`, `cajaVacia`, `colorSabor(cat, id)`, `selectorInsumo`, `elegirUnidad`, `monto`, `stat` (tarjeta de un número), `elegirCliente`, `editorLineas`, `seccionPrecios`, `tituloSemana`, `libroCaja` |
 | `admin/js/cifras.js` | `pesos` y `textoVariacion`, compartidos con `api/` (los avisos push) |

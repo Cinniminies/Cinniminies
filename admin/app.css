@@ -1,7 +1,8 @@
 /* /admin: app de gestión. Mobile-first.
    Identidad: los colores del logo (C enrollada) y de la web. Masa de fondo, miga en las superficies, café para
    el texto, tostado para lo que se toca y canela SOLO para el sábado (el día del horno) y el acento de los
-   gráficos. Plano y opaco: la profundidad la dan el fondo y una línea, no sombras ni vidrio. */
+   gráficos. Plano y opaco: la profundidad la dan el fondo y una línea, no sombras ni vidrio. La única
+   excepción es la barra flotante del celular, de vidrio, para que se vea que el contenido sigue por debajo. */
 :root {
   --bg: #fff8e7;           /* masa */
   --card: #fffdf6;         /* miga */
@@ -21,6 +22,13 @@
   --sobre-ok: #ffffff;
   --sobre-alerta: #ffffff;
   --alto-tabs: 4rem;
+  --bajo-tabs: max(.75rem, env(safe-area-inset-bottom)); /* lo que flota la barra sobre el borde de la pantalla */
+  --vidrio: rgb(255 253 246 / .68);
+  --vidrio-luz: rgb(255 255 255 / .95);   /* el canto donde pega la luz */
+  --vidrio-canto: rgb(58 36 23 / .16);
+  --vidrio-sombra: 0 8px 24px rgb(58 36 23 / .18);
+  --vidrio-filtro: blur(14px) saturate(1.7);
+  --velo: rgb(28 19 13 / .28);
   --alto-barra: 3.5rem;
   --alto-cinta: 0px; /* la cinta de modo prueba, debajo de la barra */
   --graf-acento: #a8531d;
@@ -67,6 +75,11 @@
     --alerta: #f08a64;
     --alerta-suave: #3a1f16;
     --sobre-marca: #1c130d;
+    --vidrio: rgb(40 27 19 / .74);
+    --vidrio-luz: rgb(255 236 208 / .4);
+    --vidrio-canto: rgb(255 236 208 / .14);
+    --vidrio-sombra: 0 8px 24px rgb(0 0 0 / .5);
+    --velo: rgb(0 0 0 / .45);
     --sobre-ok: #0c1f14;
     --sobre-alerta: #1f0c05;
     --graf-acento: #d07a38;
@@ -91,7 +104,7 @@ body {
   font: 16px/1.45 var(--cuerpo);
   font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
-  padding-bottom: calc(var(--alto-tabs) + 1.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--alto-tabs) + 1.5rem + var(--bajo-tabs));
 }
 [hidden] { display: none !important; }
 body:has(#modo-prueba:not([hidden])) { --alto-cinta: 1.75rem; }
@@ -142,32 +155,96 @@ main:focus { outline: none; }
 .vacio .btn { margin-top: .75rem; }
 .card .vacio { border: 0; padding: 1.5rem 0; margin-bottom: 0; }
 
-/* Barra de abajo (celular): plana y opaca, el "+" adentro, sin sobresalir. */
-.tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(5, 1fr);
-  height: calc(var(--alto-tabs) + env(safe-area-inset-bottom));
-  background: var(--card);
-  border-top: 1px solid var(--borde);
-  padding: 0 .25rem env(safe-area-inset-bottom);
-}
-.tabs a {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
-  font-size: .8125rem; text-decoration: none; color: var(--suave);
-}
+/* ---------- Navegación (js/navegacion.js) ---------- */
+.tabs a, .tab-mas { position: relative; display: flex; align-items: center; font-size: .8125rem; text-decoration: none;
+  color: var(--suave); }
+.tab-mas { padding: 0; background: none; border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
 .tabs .ico { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
 .tabs .ico svg { width: 1.4rem; height: 1.4rem; }
-.tabs a.activo { color: var(--marca); font-weight: 600; }
-/* La pestaña activa se marca con una raya arriba, pegada al borde de la barra */
-.tabs a.activo:not(.tab-principal)::before { content: ''; position: absolute; top: -1px; left: 25%; right: 25%; height: 3px;
-  border-radius: 0 0 3px 3px; background: var(--marca); }
-.tabs .tab-principal .ico {
-  width: 2.5rem; height: 2.5rem; border-radius: 12px; background: var(--marca); color: var(--sobre-marca);
-}
-.tabs .tab-principal .ico svg { width: 1.5rem; height: 1.5rem; }
-.tabs .tab-principal.activo .ico { box-shadow: 0 0 0 3px var(--marca-suave); }
+.tabs .activo { color: var(--marca); font-weight: 600; }
+.tabs-grupo, .panel-grupo { font-size: .8125rem; font-weight: 600; color: var(--suave); }
 /* Lo que va solo en el menú lateral o solo en el celular */
 .solo-lateral { display: none !important; }
+
+/* Celular: una cápsula de vidrio que flota, con la acción principal al medio. Lo demás está en el panel de "Más". */
+@media (max-width: 899px) {
+  body { --ancho-tabs: min(21rem, 100vw - 2rem); --aire-tabs: .4rem; --hueco-tabs: .3rem; --lado-tabs: 4.25rem; }
+  .tabs {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--bajo-tabs); margin: auto;
+    display: flex; justify-content: space-between; gap: var(--hueco-tabs); width: var(--ancho-tabs); height: var(--alto-tabs);
+    padding: var(--aire-tabs); border-radius: 2rem; touch-action: none;
+  }
+  .tabs a, .tab-mas { flex: 1; flex-direction: column; justify-content: center; border-radius: 1.6rem; }
+  .tabs .activo:not(.tab-principal) { background: color-mix(in srgb, var(--marca) 12%, transparent); }
+  .tabs .tab-principal { flex: 1.25; flex-direction: row; gap: .35rem; background: var(--marca); color: var(--sobre-marca);
+    font-size: 1rem; font-weight: 700; }
+  /* Al bajar por una pantalla larga se achica: quedan los íconos y el botón principal. En un formulario no, por Guardar. */
+  body:not(:has(.guardar)) .tabs.chica {
+    width: 15rem; height: 3.5rem;
+    .tab-principal { flex: 0 0 7.25rem; }
+    :not(.tab-principal) > .tab-texto { position: absolute; opacity: 0; }
+  }
+
+  /* Flotan: sombra y un canto de luz. El vidrio es solo de la barra (el panel tiene texto chico) y va en la pieza misma:
+     con view-transition-name, una capa de adentro no ve lo que hay detrás. */
+  .tabs, .panel-secciones { isolation: isolate; background: var(--card); box-shadow: var(--vidrio-sombra); }
+  .tabs::after, .panel-secciones::after { content: ''; position: absolute; inset: 0; z-index: -1; padding: 1.25px;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, var(--vidrio-luz), var(--vidrio-canto) 32% 68%, var(--vidrio-luz));
+    mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .tabs { background: var(--vidrio); -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro); }
+  }
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    .tabs { background: var(--card); outline: 1px solid var(--texto); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+
+  /* El panel de "Más": --abierto (0 a 1) lo hace aparecer y --alto-demas lo estira. Los mueve el dedo o un toque. */
+  .panel-secciones {
+    position: fixed; z-index: 19; left: 0; right: 0; margin: auto; touch-action: none;
+    bottom: calc(var(--bajo-tabs) + var(--alto-tabs) + .6rem);
+    width: min(24rem, 100% - 2rem); padding: 0 .75rem .5rem; border-radius: 1.75rem; transform-origin: 80% 100%;
+    opacity: var(--abierto, 0);
+    transform: translateY(calc((1 - var(--abierto, 0)) * 1.25rem)) scale(calc(.9 + .1 * var(--abierto, 0)));
+  }
+  .panel-secciones:focus { outline: none; }
+  .panel-secciones:not(.abierto), .panel-velo:not(.abierto) { visibility: hidden; }
+  .panel-manija { width: 2.25rem; height: .3rem; margin: .5rem auto .35rem; border-radius: 1rem;
+    background: var(--suave); opacity: .45; }
+  .panel-usadas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+  .panel-secciones a { display: flex; align-items: center; color: var(--texto); text-decoration: none; border-radius: 1rem; }
+  .panel-secciones .ico { display: grid; color: var(--marca); }
+  .panel-secciones a:is(.activo, :active) { background: var(--marca-suave); }
+  .panel-secciones a.activo { color: var(--marca); font-weight: 600; }
+  .panel-usada { flex-direction: column; justify-content: center; gap: .3rem; min-height: 5rem; padding: .4rem .2rem;
+    font-size: .875rem; line-height: 1.15; text-align: center; }
+  .panel-usada .icono { width: 1.6rem; height: 1.6rem; }
+  .panel-ver { display: flex; align-items: center; justify-content: center; gap: .3rem; width: 100%; min-height: 2.75rem;
+    background: none; border: 0; font: inherit; font-size: .9375rem; font-weight: 600; color: var(--marca); cursor: pointer; }
+  .panel-ver .chev { color: inherit; rotate: -90deg; }
+  .panel-ver[aria-expanded="true"] .chev { rotate: 90deg; }
+  .panel-demas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start;
+    height: var(--alto-demas, 0); overflow: hidden; }
+  /* Si no entran todas, se desvanece al pie para que se note que sigue */
+  .panel-demas.con-scroll { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    mask: linear-gradient(black calc(100% - 3.5rem), transparent); }
+  .panel-demas.con-scroll::after { content: ''; grid-column: 1 / -1; height: 1.5rem; } /* la última fila sale del desvanecido */
+  .panel-grupo { grid-column: 1 / -1; margin: .4rem .6rem 0; }
+  .panel-demas-link { min-height: 2.75rem; padding: .2rem .6rem; font-size: .9375rem; line-height: 1.15; }
+  .panel-velo { position: fixed; inset: 0; z-index: 18; background: var(--velo); opacity: 0; touch-action: none; }
+  .panel-velo.abierto { opacity: 1; }
+
+  /* En un formulario la acción principal es guardar: su botón ocupa el medio de la barra en lugar de "+ Venta". */
+  body:has(.guardar) { --ancho-tabs: min(26rem, 100vw - 2rem); }
+  body:has(.guardar) .tabs :is(a, .tab-mas) { flex: 0 0 var(--lado-tabs); }
+  body:has(.guardar) .tabs .tab-principal { visibility: hidden; flex: 1; }
+  .guardar { position: fixed; z-index: 21; left: 0; right: 0; bottom: calc(var(--bajo-tabs) + var(--aire-tabs)); margin: auto;
+    width: calc(var(--ancho-tabs) - 2 * (var(--aire-tabs) + var(--lado-tabs) + var(--hueco-tabs)));
+    view-transition-name: guardar; }
+  .guardar .btn { width: 100%; height: calc(var(--alto-tabs) - 2 * var(--aire-tabs)); min-height: 0; padding: 0 .75rem;
+    border-radius: 1.6rem; font-size: 1rem; font-weight: 700; line-height: 1.15; }
+  .vista { touch-action: pan-y pinch-zoom; } /* de costado, el gesto es para cambiar de pestaña */
+}
 
 /* ---------- Tarjetas y listas ---------- */
 .chev { color: var(--suave); font-size: 1.35rem; line-height: 1; }
@@ -289,12 +366,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca); out
 .card > .acciones:last-child { margin-bottom: 0; } /* al final de una tarjeta ya separa el padding */
 .link { background: none; border: 0; padding: 0; font: inherit; color: var(--marca); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-.guardar {
-  position: fixed; left: 0; right: 0; bottom: calc(var(--alto-tabs) + env(safe-area-inset-bottom)); z-index: 15;
-  padding: .6rem 1rem; background: var(--bg); border-top: 1px solid var(--borde);
-}
-.guardar .btn { display: flex; width: 100%; max-width: 608px; margin: 0 auto; font-size: 1.05rem; min-height: 3.1rem; }
-.con-guardar { padding-bottom: 5rem; }
 
 details.plegable { background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); padding: .2rem 1rem; margin-bottom: .75rem; }
 details.plegable > summary { cursor: pointer; padding: .7rem 0; font-weight: 600; color: var(--marca); }
@@ -408,7 +479,7 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
 .subnav a.activo { color: var(--marca); border-bottom-color: var(--marca); }
 @media (max-width: 400px) { .subnav a { font-size: .875rem; padding-inline: .4rem; } }
 
-/* Filas con ícono (menú Más): el ícono suelto, sin círculo de color */
+/* Filas con ícono (Cuenta): el ícono suelto, sin círculo de color */
 .fila-ico { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; color: var(--marca); }
 .icono.chev { color: var(--suave); width: 1.1rem; height: 1.1rem; }
 .fila-detalle > summary { list-style: none; cursor: pointer; }
@@ -660,30 +731,32 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
   body { padding-bottom: 2rem; padding-left: var(--ancho-menu); }
   .vista { max-width: 960px; padding: 1.5rem 2rem; }
   .tabs {
-    top: 0; bottom: 0; left: 0; right: auto; width: var(--ancho-menu); height: auto;
+    position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: var(--ancho-menu); background: var(--card);
     display: flex; flex-direction: column; padding: .85rem .75rem 1.25rem; gap: .1rem;
-    border-top: 0; border-right: 1px solid var(--borde); overflow-y: auto; scrollbar-width: thin;
+    border-right: 1px solid var(--borde); overflow-y: auto; scrollbar-width: thin;
   }
-  .tabs a { flex-direction: row; justify-content: flex-start; gap: .7rem; padding: .45rem .75rem; min-height: 2.5rem;
-    border-radius: var(--radio-control); font-size: .9375rem; color: var(--texto); }
+  .tabs a { gap: .7rem; padding: .45rem .75rem; min-height: 2.5rem; border-radius: var(--radio-control); font-size: .9375rem;
+    color: var(--texto); }
   .tabs a .ico { color: var(--suave); }
   .tabs a.activo { background: var(--marca-suave); color: var(--marca); }
   .tabs a.activo .ico { color: var(--marca); }
-  .tabs a.activo:not(.tab-principal)::before { top: .5rem; bottom: .5rem; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+  /* La sección activa lleva una raya en el borde */
+  .tabs a.activo:not(.tab-principal)::before { content: ''; position: absolute; top: .5rem; bottom: .5rem; left: 0; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--marca); }
   .tabs .tab-principal { order: -1; margin-bottom: .75rem; padding: .65rem .75rem; background: var(--marca); color: var(--sobre-marca); }
   .tabs .tab-principal.activo { background: var(--marca); color: var(--sobre-marca); }
-  .tabs .tab-principal .ico, .tabs .tab-principal.activo .ico { margin: 0; width: 1.5rem; height: 1.5rem; background: none; box-shadow: none; color: inherit; }
-  .tabs .tab-principal .ico svg { width: 1.4rem; height: 1.4rem; }
+  .tabs .tab-principal .ico, .tabs .tab-principal.activo .ico { color: inherit; }
   /* Grupos del menú: en minúscula, como el resto */
-  .tabs-grupo { margin: .9rem .75rem .2rem; font-size: .8125rem; font-weight: 600; color: var(--suave); }
-  .tabs-grupo:empty, .tabs-grupo[aria-hidden] { margin-top: auto; }
+  .tabs-grupo { margin: .9rem .75rem .2rem; }
   .solo-lateral { display: revert !important; }
   .tabs a.solo-lateral { display: flex !important; }
-  .solo-celular { display: none !important; }
+  .solo-celular, .panel-secciones, .panel-velo { display: none !important; }
   /* Tandas, Stock, Compras y ¿Qué compro? ya están en el menú lateral */
   .vista .subnav { display: none; }
-  .guardar { left: var(--ancho-menu); bottom: 0; }
-  .guardar .btn { max-width: 896px; }
+  .con-guardar { padding-bottom: 5rem; }
+  .guardar { position: fixed; left: var(--ancho-menu); right: 0; bottom: 0; z-index: 15; padding: .6rem 1rem; background: var(--bg);
+    border-top: 1px solid var(--borde); }
+  .guardar .btn { display: flex; width: 100%; max-width: 896px; margin: 0 auto; font-size: 1.05rem; min-height: 3.1rem; }
   .graficos { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 
@@ -726,9 +799,14 @@ details.plegable[open] > summary { margin-bottom: .5rem; }
 a.fila:active, button.fila:active, summary.fila:active { background: var(--marca-suave); }
 /* Con "reducir movimiento" nada de esto existe: ni se hunde lo que se toca ni se abren los desplegables de a poco. */
 @media (prefers-reduced-motion: no-preference) {
+  .tabs { transition: width var(--mov-lenta) var(--mov-curva), height var(--mov-lenta) var(--mov-curva); }
+  .panel-secciones:not(.con-dedo) { transition: opacity var(--mov-normal) var(--mov-curva), transform var(--mov-lenta) var(--mov-curva),
+    visibility var(--mov-lenta); }
+  .panel-secciones:not(.con-dedo) .panel-demas { transition: height var(--mov-lenta) var(--mov-curva); }
+  .panel-velo { transition: opacity var(--mov-normal), visibility var(--mov-normal); }
   /* Al tocar, lo que se aprieta se hunde apenas: la respuesta empieza con el dedo, antes del resultado. */
   .chip:active, .stepper button:active:not(:disabled) { scale: .95; }
-  .btn:active:not(:disabled), .acceso:active, .tarea-link:active, .tabs a:active, .quitar:active, .semana-sabado:active {
+  .btn:active:not(:disabled), .acceso:active, .tarea-link:active, .tabs a:active, .tab-mas:active, .quitar:active, .semana-sabado:active {
     scale: .97; }
   /* Los desplegables (details) se abren y se cierran con su alto en vez de saltar. Donde el navegador todavía no
      sabe animar hasta "auto", se abren de golpe como siempre. */
@@ -754,6 +832,11 @@ a.fila:active, button.fila:active, summary.fila:active { background: var(--marca
 .barra { view-transition-name: barra; }
 .tabs { view-transition-name: tabs; }
 .toast { view-transition-name: aviso; }
+/* En la foto que se anima, la barra pierde lo que tenía detrás: el vidrio se le pone al grupo para que no parpadee. */
+@media (max-width: 899px) {
+  ::view-transition-group(tabs) { border-radius: 2rem; -webkit-backdrop-filter: var(--vidrio-filtro);
+    backdrop-filter: var(--vidrio-filtro); }
+}
 ::view-transition { pointer-events: none; } /* se puede tocar la pestaña siguiente sin esperar */
 @media (max-width: 899px) {
   :root:is([data-direccion="adelante"], [data-direccion="atras"]) {
@@ -772,7 +855,7 @@ a.fila:active, button.fila:active, summary.fila:active { background: var(--marca
 @media (hover: hover) and (pointer: fine) {
   /* Navegación */
   .tabs a:not(.activo):not(.tab-principal):hover { background: var(--marca-suave); color: var(--texto); }
-  .tabs .tab-principal:hover .ico, .tabs .tab-principal:hover { filter: brightness(1.08); }
+  .tabs .tab-principal:hover { filter: brightness(1.08); }
   .subnav a:not(.activo):hover { color: var(--texto); border-bottom-color: var(--borde); }
   .atras:hover { background: var(--marca-suave); }
   .marca:hover { opacity: .8; }

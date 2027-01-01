@@ -7,10 +7,10 @@
 // Todo lo que forma la app. Al sumar o borrar un archivo se actualiza acá (lo controla tests/sw.test.mjs).
 const ARCHIVOS = [
   './', 'app.css', 'icons/logo.svg', '../achicar-imagen.js',
-  ...['app', 'catalogo', 'cifras', 'componentes', 'compra', 'config', 'db', 'desvios', 'estimacion', 'fotos', 'graficos',
-    'historial', 'iconos', 'lectura', 'push', 'recomendacion', 'redes', 'tema', 'textos', 'ticket', 'tiempos', 'util',
-    'version'].map((n) => `js/${n}.js`),
-  ...['catalogo', 'cierre', 'clientes', 'comprar', 'compras', 'dispositivos', 'formatos', 'gastos', 'insumos', 'mas', 'panel',
+  ...['app', 'catalogo', 'cifras', 'componentes', 'compra', 'config', 'db', 'desvios', 'estimacion', 'fotos', 'gestos',
+    'graficos', 'historial', 'iconos', 'lectura', 'navegacion', 'push', 'recomendacion', 'redes', 'secciones', 'tema', 'textos',
+    'ticket', 'tiempos', 'util', 'version'].map((n) => `js/${n}.js`),
+  ...['catalogo', 'cierre', 'clientes', 'comprar', 'compras', 'cuenta', 'dispositivos', 'formatos', 'gastos', 'insumos', 'panel',
     'pedidos', 'plan', 'precios', 'promos', 'recomendaciones', 'redes', 'sabores', 'stock', 'tandas', 'venta', 'ventas',
     'visitas', 'web'].map((n) => `js/vistas/${n}.js`),
 ];
