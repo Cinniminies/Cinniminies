@@ -4,7 +4,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 // Clave de este dispositivo: se genera una vez y viaja en cada pedido (encabezado x-dispositivo). La base
-// solo deja leer y escribir desde dispositivos autorizados (/admin → Más → Dispositivos). Si el navegador no
+// solo deja leer y escribir desde dispositivos autorizados (/admin → Más → Cuenta → Dispositivos). Si el navegador no
 // guarda datos (incógnito), no hay clave y no se puede autorizar.
 function claveDispositivo() {
   try {

@@ -3,7 +3,7 @@ import {
   sumar, campoPesos, grupo, toast, abrirLugar, cerrarLugar,
 } from './util.js';
 import { partes } from './graficos.js';
-import { PRODUCCION } from './app.js';
+import { PRODUCCION } from './secciones.js';
 import { textoPanel } from './textos.js';
 
 

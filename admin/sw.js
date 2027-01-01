@@ -7,9 +7,9 @@
 // Todo lo que forma la app. Al sumar o borrar un archivo se actualiza acá (lo controla tests/sw.test.mjs).
 const ARCHIVOS = [
   './', 'app.css', 'icons/logo.svg', '../achicar-imagen.js',
-  ...['app', 'catalogo', 'cifras', 'componentes', 'config', 'db', 'desvios', 'fotos', 'graficos', 'historial', 'iconos',
-    'push', 'recomendacion', 'redes', 'tema', 'textos', 'tiempos', 'util', 'version'].map((n) => `js/${n}.js`),
-  ...['catalogo', 'cierre', 'clientes', 'comprar', 'compras', 'dispositivos', 'formatos', 'gastos', 'insumos', 'mas', 'panel',
+  ...['app', 'catalogo', 'cifras', 'componentes', 'config', 'db', 'desvios', 'fotos', 'gestos', 'graficos', 'historial', 'iconos',
+    'navegacion', 'push', 'recomendacion', 'redes', 'secciones', 'tema', 'textos', 'tiempos', 'util', 'version'].map((n) => `js/${n}.js`),
+  ...['catalogo', 'cierre', 'clientes', 'comprar', 'compras', 'cuenta', 'dispositivos', 'formatos', 'gastos', 'insumos', 'panel',
     'pedidos', 'plan', 'precios', 'promos', 'recomendaciones', 'redes', 'sabores', 'stock', 'tandas', 'venta', 'ventas',
     'visitas', 'web'].map((n) => `js/vistas/${n}.js`),
 ];

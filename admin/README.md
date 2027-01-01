@@ -27,8 +27,10 @@ la web pública: HTML, CSS y módulos ES, sin nada que compilar. Vercel la sirve
 
 | Archivo | Qué es |
 |---|---|
-| `index.html`, `app.css` | La estructura (barra, pestañas de abajo) y los estilos, con la paleta del logo (tokens en `:root`, claro y oscuro). |
+| `index.html`, `app.css` | La estructura (barra de arriba y navegación) y los estilos, con la paleta del logo (tokens en `:root`, claro y oscuro). |
 | `js/app.js` | Login, control de acceso y rutas (`#/panel`, `#/venta`, `#/ventas/:id`, …). |
+| `js/secciones.js` | El menú: todas las secciones por grupo, las de la barra y las más usadas. Sumar una sección es una fila acá y otra en `RUTAS`. |
+| `js/navegacion.js`, `js/gestos.js` | La barra flotante del celular, el panel "Más" y el menú lateral; los gestos con el dedo. |
 | `js/db.js`, `js/catalogo.js` | Cliente de Supabase y catálogo en memoria (sabores, formatos, insumos). |
 | `js/version.js` | Registra `sw.js` y avisa cuando hay una versión nueva. |
 | `js/componentes.js` | Piezas de varias pantallas: fila de lista, etiquetas, tarjeta de un número, caja vacía, link externo, selector de cliente con autocompletar, editor de productos (formatos + sabores + caja), precios, libro de caja y rolls por sabor. |
@@ -141,16 +143,14 @@ fila, así que si la fila falta el panel se ve igual. Al guardar un `panel.*` se
 
 ## Navegación
 
-- **Celular:** pestañas abajo: Inicio · Ventas · **+ Venta** · Producción · Más.
-  - **Producción** agrupa Plan, Tandas, Stock, Compras y ¿Qué compro? con pestañas internas; la pestaña
-    vuelve a la última que se usó.
-  - **Más**: Pedidos web, Clientes, Gastos e ingresos, todo el catálogo y la cuenta, cada uno a un toque.
-- **Compu y tablet (≥ 900 px):** menú lateral con todo a un clic: "+ Venta" arriba, Inicio, Ventas y
-  los grupos Producción (Plan de horneado, Tandas, Stock, Compras, ¿Qué compro?), Negocio (Pedidos web, Clientes, Recomendaciones, Promociones,
-  Gastos e ingresos, Cierre de mes), Catálogo (Sabores, Formatos, Precios, Insumos, Costos y márgenes) y Web (Textos e imágenes,
-  Instagram, Visitas); abajo, **Cuenta** (contraseña y
-  salir), que es lo único que queda en "Más". Sin las pestañas internas de Producción ni "←" hacia "Más".
-  La lista del menú está en `MENU` (`js/app.js`).
+- **Celular:** barra flotante con Inicio, **+ Venta** y **Más**; es de vidrio, la única pieza con transparencia. Se achica al
+  bajar. En un formulario, su botón de guardar ocupa el lugar de + Venta.
+  - **Más** abre un panel con las seis secciones más usadas; "Todas las secciones" muestra el resto por grupo.
+  - **Gestos:** deslizar para arriba desde la barra abre el panel (más arriba, todo) y para abajo lo cierra; de costado se pasa
+    entre Plan, Tandas, Stock, Compras y ¿Qué compro?. Todo se puede hacer también tocando.
+- **Compu y tablet (≥ 900 px):** menú lateral con todo a un clic: "+ Venta" arriba, Inicio, Ventas y los grupos. Sin las pestañas
+  internas de Producción.
+- Las secciones, sus grupos y las más usadas están en `js/secciones.js`.
 - Toda subpantalla tiene **←** arriba (vuelve a la pantalla de la que depende) y el título en la barra.
 - **Inicio**: la semana de pedidos (cuántos entraron cada día y los rolls del sábado), "Para hacer" (pedidos web nuevos,
   cobros pendientes y stock para reponer), accesos para cargar, resumen del período con variación (el mes en curso se
@@ -173,11 +173,11 @@ Dos formas, en la misma pantalla:
 1. **Link por mail:** Supabase manda un link para entrar. Con el mail que trae Supabase por defecto
    la plantilla no se puede editar y trae solo el link (sin código).
 2. **Contraseña:** después de entrar la primera vez con el link, cada uno elige su contraseña en
-   *Más → Contraseña*.
+   *Más → Cuenta → Contraseña*.
 
 **En el iPhone:** la app instalada en la pantalla de inicio no comparte la sesión con Safari, y el
 link del mail se abre en Safari. Por eso, la primera vez: entrar con el link en Safari, poner una
-contraseña en *Más → Contraseña* y, en la app instalada, entrar con email y contraseña. En Android
+contraseña en *Más → Cuenta → Contraseña* y, en la app instalada, entrar con email y contraseña. En Android
 y en la compu el link funciona directo.
 
 Si más adelante configuran un SMTP propio, se puede editar la plantilla *Magic link or OTP* y sumar
