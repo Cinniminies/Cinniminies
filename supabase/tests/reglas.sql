@@ -17,6 +17,7 @@ declare
   oreo uuid := (select id from sabores where nombre = 'Oreo');
   inactivo uuid;
   har uuid := (select id from insumos where nombre = 'Harina');
+  ticket uuid;
   r jsonb;
   antes jsonb;
   despues jsonb;
@@ -203,6 +204,27 @@ begin
   assert fallo = 'Leche se mide en ml', 'unidad incompatible: ' || coalesce(fallo, 'no falló');
   r := registrar_compra('{"categoria": "otro", "descripcion": "Rodillo", "total": 300}');
   assert (select categoria from compras where id = (r->>'compra_id')::uuid) = 'otro', 'compra sin insumo';
+  -- Un ticket se guarda entero o no se guarda nada
+  assert cardinality(registrar_compras(jsonb_build_array(
+    jsonb_build_object('insumo_id', har, 'cantidad', 1, 'unidad', 'kg', 'total', 50, 'proveedor', 'PRUEBA ticket'),
+    jsonb_build_object('categoria', 'otro', 'descripcion', 'Bolsa', 'total', 7, 'proveedor', 'PRUEBA ticket')))) = 2, 'ticket';
+  fallo := null;
+  begin
+    perform registrar_compras(jsonb_build_array(
+      jsonb_build_object('insumo_id', har, 'cantidad', 1, 'unidad', 'kg', 'total', 50, 'proveedor', 'PRUEBA a medias'),
+      jsonb_build_object('insumo_id', har, 'cantidad', 1, 'unidad', 'L', 'total', 50, 'proveedor', 'PRUEBA a medias')));
+  exception when others then
+    fallo := sqlerrm;
+  end;
+  assert fallo is not null and not exists (select 1 from compras where proveedor = 'PRUEBA a medias'), 'ticket a medias';
+  -- La foto de un ticket la lee un solo pedido; si se cortó se reintenta, y a la tercera queda como fallida
+  insert into tickets (foto) values ('PRUEBA.jpg') returning id into ticket;
+  assert tomar_ticket(ticket) = 'PRUEBA.jpg' and tomar_ticket(ticket) is null, 'lo lee uno solo';
+  update tickets set empezado_en = now() - interval '6 minutes' where id = ticket;
+  assert tomar_ticket(ticket) = 'PRUEBA.jpg', 'lectura cortada';
+  update tickets set intentos = 3, empezado_en = now() - interval '6 minutes' where id = ticket;
+  assert tomar_ticket(ticket) is null, 'tercera lectura cortada';
+  assert (select estado from tickets where id = ticket) = 'fallo', 'ticket fallido';
   -- Las mejoras del negocio (palote, balanza) ya no son compras: van en Gastos con tipo 'mejora'
   fallo := null;
   begin

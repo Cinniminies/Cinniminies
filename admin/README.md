@@ -120,6 +120,21 @@ Abajo muestra las **cajas de los pedidos** (`cajas_plan`: cajas, papel manteca y
 que cuenta como disponibles las cajas de los pedidos que todavía no se hicieron; "Ver qué comprar" también las suma.
 Los rolls extra quedan en una sección plegada: por ahora trabajan solo por pedido y venden lo que sobra.
 
+## Compras con la foto del ticket
+
+Compras → "Cargar con la foto del ticket". Apenas sube la foto (2 o 3 segundos) se puede salir de la app: la lectura sigue en
+Vercel y avisa con un push. Sin servicios de afuera ni costo por ticket.
+
+1. `js/ticket.js` achica la foto (2600 px, unos 350 KB), la sube al bucket privado `tickets`, anota la fila en la tabla
+   `tickets` y llama a `/api/leer-ticket`, que contesta enseguida.
+2. `api/_lib/ocr.js` lee el texto en segundo plano con PaddleOCR (`api/_modelos/`, sobre `onnxruntime-web`): entre 7 y 21 segundos
+   de procesador por ticket y hasta 700 MB. `tomar_ticket` evita que se lea dos veces y reintenta lo que se cortó.
+3. `js/lectura.js` saca del texto los productos, las cantidades, los montos, el total, la fecha y el comercio. Lo demás se ignora.
+4. `js/estimacion.js` reconoce qué insumo es cada producto y completa con las compras anteriores lo que el ticket no dice: la
+   cantidad, el precio o el lugar. Lo estimado queda marcado. Un producto que se eligió a mano una vez se reconoce la próxima.
+5. La revisión (`#/compras/<id>`) compara la suma con el total y guarda con `registrar_compras` (todo o nada). Al guardar o
+   descartar se borran la foto y lo leído, que tienen datos personales.
+
 ## Aviso del viernes con las compras (idea 3.6)
 
 Los viernes a las 9 el cron de Vercel (`/api/compras-sabado`) manda un aviso push con lo que falta comprar para el

@@ -66,9 +66,17 @@ export function cantidad(n, unidad) {
   return `${numero(v)} ${unidad}`;
 }
 
-export function hoyISO() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_HORARIA }).format(new Date());
+// A centavos.
+export const redondear = (n) => Math.round(n * 100) / 100;
+
+// El día de hoy (o el de `momento`) en Uruguay, AAAA-MM-DD.
+export function hoyISO(momento = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_HORARIA }).format(momento);
 }
+
+// "15:40", la hora de Uruguay de un momento guardado en la base.
+export const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-UY',
+  { timeZone: ZONA_HORARIA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 // De una lista de precios [{ precio, vigente_desde }], el que rige hoy (o null).
 export function precioVigenteDe(filas) {
